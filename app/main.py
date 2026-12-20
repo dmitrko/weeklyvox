@@ -12,7 +12,7 @@ from .config import settings
 from .db import get_db
 from .models import MentionHourly, Person
 from .i18n import pick_lang, translate
-from .weeks import week_bounds
+from .weeks import day_bounds
 
 BASE = Path(__file__).parent
 app = FastAPI(title="weeklyvox", docs_url=None, redoc_url=None, openapi_url=None)
@@ -47,7 +47,7 @@ def news_cloud(db: Session, limit: int = 60) -> list[dict]:
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
-    _, end = week_bounds()
+    _, end = day_bounds()
     return render(request, "index.html", week_end=end.isoformat(), cloud=news_cloud(db))
 
 

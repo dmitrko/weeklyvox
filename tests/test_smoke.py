@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.weeks import week_bounds
+from app.weeks import day_bounds
 
 c = TestClient(app)
 
@@ -17,8 +17,8 @@ def test_health():
     assert c.get("/healthz").json()["ok"] is True
 
 
-def test_week_bounds():
-    s, e = week_bounds(datetime(2026, 12, 20, 15, tzinfo=timezone.utc))  # воскресенье
+def test_day_bounds():
+    s, e = day_bounds(datetime(2026, 12, 20, 15, tzinfo=timezone.utc))  # воскресенье
     assert (s.isoformat(), e.isoformat()) == ("2026-12-14T00:00:00+00:00", "2026-12-20T23:59:59+00:00")
 
 
