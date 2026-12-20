@@ -146,7 +146,7 @@ def slim_entity(e):
             pass
     sl = e.get("sitelinks", {})
     return {
-        "human": True, "qid": e["id"], "dead": bool(c.get("P570")), "born": born, "image": img,
+        "human": True, "qid": e["id"], "nsites": len(e.get("sitelinks_all", sl)), "dead": bool(c.get("P570")), "born": born, "image": img,
         "country": claim_ids(c, "P27")[:1], "occupation": claim_ids(c, "P106")[:2],
         "given": claim_ids(c, "P735")[:1], "family": claim_ids(c, "P734")[:1],
         "labels": {k: v["value"] for k, v in e.get("labels", {}).items()},
@@ -200,6 +200,103 @@ def select(views, n, cache, windows_end):
     return rows[:n]
 
 
+# ---------- 3b. упоминания в новостях (GDELT DOC API) ----------
+GDELT = "https://api.gdeltproject.org/api/v2/doc/doc"
+
+
+def news_query_name(info):
+    name = info["labels"].get("en", "")
+    return name if name and name.isascii() and len(name) > 3 else None
+
+
+def step_news(rows, timespan="90d"):
+    """{qid: {YYYY-MM-DD: статей}}. 1 запрос на человека, не чаще раза в 5.5 с; кэш — можно прерывать."""
+    f = VAR / "news.json"
+    cache = json.loads(f.read_text("utf-8")) if f.exists() else {}
+    todo = [(q, i) for q, i, _ in rows if q not in cache]
+    last = 0.0
+    for k, (qid, info) in enumerate(todo, 1):
+        name = news_query_name(info)
+        if not name:
+            cache[qid] = None
+            continue
+        q = f'"{name}" sourcelang:english'
+        for attempt in range(6):
+            time.sleep(max(0.0, 5.5 - (time.time() - last)))
+            last = time.time()
+            try:
+                r = client.get(GDELT, params={"query": q, "mode": "timelinevolraw", "timespan": timespan, "format": "json"})
+                j = r.json() if r.status_code == 200 and r.text.lstrip().startswith("{") else None
+            except Exception:
+                j = None
+            if j is not None:
+                break
+            time.sleep(10 * (attempt + 1))
+        else:
+            print(f"news: пропуск {name}", file=sys.stderr); continue
+        series = (j.get("timeline") or [{}])[0].get("data", [])
+        cache[qid] = {f"{d['date'][:4]}-{d['date'][4:6]}-{d['date'][6:8]}": d["value"] for d in series}
+        if k % 20 == 0:
+            f.write_text(json.dumps(cache), "utf-8")
+            print(f"news {k}/{len(todo)}", file=sys.stderr)
+    f.write_text(json.dumps(cache), "utf-8")
+    return cache
+
+
+def news_windows(series, end):
+    return {k: int(sum(v for d, v in (series or {}).items() if 0 <= (end - date.fromisoformat(d)).days < k)) for k in (7, 30, 90)}
+
+
+# ---------- 3c. от новостей к людям: GDELT GKG (BigQuery) -> Wikidata ----------
+def step_gkg(csv_path, top_names, n):
+    """CSV name,d,n (tools/catalog/sql/gkg_persons_90d.sql) -> строки (qid, info, окна) по убыванию упоминаний."""
+    tot, daily_by_name, last = defaultdict(int), defaultdict(dict), date.min
+    with open(csv_path, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            c = int(r["n"]); tot[r["name"]] += c
+            daily_by_name[r["name"]][r["d"]] = c
+            last = max(last, date.fromisoformat(r["d"]))
+    names = [x for x, _ in sorted(tot.items(), key=lambda kv: -kv[1])[:top_names]]
+    f_cache = VAR / "gkg_map.json"
+    cache = json.loads(f_cache.read_text("utf-8")) if f_cache.exists() else {}  # name -> slim entity | None
+    todo = [x for x in names if x not in cache]
+    for k, name in enumerate(todo, 1):
+        j = get("https://www.wikidata.org/w/api.php", action="wbsearchentities", search=name, language="en",
+                uselang="en", type="item", limit=7, format="json")
+        ids = [h["id"] for h in (j or {}).get("search", [])]
+        best = None
+        if ids:
+            e_j = post("https://www.wikidata.org/w/api.php", {
+                "action": "wbgetentities", "format": "json", "ids": "|".join(ids),
+                "props": "claims|sitelinks|labels|descriptions|aliases", "languages": "en|ru|de"})
+            for e in (e_j or {}).get("entities", {}).values():
+                if "claims" not in e:
+                    continue
+                e["sitelinks_all"] = e.get("sitelinks", {})
+                e["sitelinks"] = {k2: v for k2, v in e["sitelinks"].items() if k2 in ("enwiki", "ruwiki", "dewiki", "nlwiki")}
+                si = slim_entity(e)
+                if si.get("human") and (best is None or si["nsites"] > best["nsites"]):
+                    best = si  # при тёзках берём самого "известного" (больше языковых статей)
+        cache[name] = best
+        if k % 100 == 0:
+            f_cache.write_text(json.dumps(cache), "utf-8"); print(f"gkg->wikidata {k}/{len(todo)}", file=sys.stderr)
+        time.sleep(0.1)
+    f_cache.write_text(json.dumps(cache), "utf-8")
+    # один человек может прийти под несколькими написаниями — складываем по дням
+    per_q, info_q = defaultdict(lambda: defaultdict(int)), {}
+    for name in names:
+        i = cache.get(name)
+        if not i or i["dead"] or not i["born"] or not is_adult(i["born"]) or not i["image"] or not i["wiki"]:
+            continue
+        info_q[i["qid"]] = i
+        for d, c in daily_by_name[name].items():
+            per_q[i["qid"]][d] += c
+    end = last + timedelta(days=1)
+    rows = [(q, info_q[q], news_windows(per_q[q], end)) for q in per_q]
+    rows.sort(key=lambda r: -r[2][90])
+    return rows[:n], {q: dict(v) for q, v in per_q.items()}
+
+
 # ---------- 4. фото ----------
 def commons_meta(files):
     out = {}
@@ -244,11 +341,11 @@ def download_photo(qid, fname):
 
 
 # ---------- 5. запись ----------
-def load_db(records):
+def load_db(records, daily):
     sys.path.insert(0, str(ROOT))
     from sqlalchemy import select as sel
     from app.db import SessionLocal
-    from app.models import Person
+    from app.models import MentionDaily, Person
     with SessionLocal() as db:
         existing = {p.wikidata_id: p for p in db.scalars(sel(Person))}
         for r in records:
@@ -256,6 +353,12 @@ def load_db(records):
             for k, v in r.items():
                 setattr(p, k, v)
             db.add(p)
+        db.flush()
+        for r in records:
+            pid = existing.get(r["wikidata_id"]) or db.scalar(sel(Person).where(Person.wikidata_id == r["wikidata_id"]))
+            db.query(MentionDaily).filter_by(person_id=pid.id).delete()
+            for d, c in (daily.get(r["wikidata_id"]) or {}).items():
+                db.add(MentionDaily(person_id=pid.id, date=date.fromisoformat(d), count=int(c)))
         db.commit()
     print(f"в БД записано {len(records)}", file=sys.stderr)
 
@@ -266,10 +369,20 @@ def main():
     ap.add_argument("--days", type=int, default=90)
     ap.add_argument("--projects", default="en,ru,de")
     ap.add_argument("--pool", type=int, default=3000, help="сколько топ-статей на проект проверять в Wikidata (ТЗ: 2000)")
-    ap.add_argument("--steps", default="views,resolve,photos,load")
+    ap.add_argument("--news-pool", type=int, default=1500, help="сколько кандидатов проверять в GDELT (1 запрос ~6 с)")
+    ap.add_argument("--source", default="gkg", choices=["gkg", "doc", "pageviews"],
+                    help="gkg: от новостей (BigQuery CSV), doc: GDELT DOC по кандидатам Wikipedia, pageviews")
+    ap.add_argument("--gkg-csv", default=str(VAR / "gkg_persons.csv"))
+    ap.add_argument("--gkg-names", type=int, default=3500)
+    ap.add_argument("--steps", default="views,resolve,news,photos,load")
     a = ap.parse_args()
     steps = a.steps.split(","); projects = a.projects.split(",")
     VAR.mkdir(parents=True, exist_ok=True)
+    if a.source == "gkg":
+        news = None
+        rows, news = step_gkg(a.gkg_csv, a.gkg_names, a.n)
+        print(f"прошли фильтры: {len(rows)}", file=sys.stderr)
+        return finish(a, steps, rows, news)
     if "views" in steps:
         step_views(a.days, projects)
     views = json.loads((VAR / "views.json").read_text("utf-8"))
@@ -281,8 +394,22 @@ def main():
     if "resolve" not in steps:
         return
     cache = step_resolve(cand)
-    rows = select(views, a.n, cache, end)
+    news = None
+    if "news" in steps:
+        rows = select(views, a.news_pool, cache, end)
+        print(f"кандидатов для GDELT: {len(rows)}", file=sys.stderr)
+        news = step_news(rows)
+        # рейтинг по упоминаниям в новостях за 90 дней; просмотры Wikipedia — только как запасной признак
+        rows = [(q, i, news_windows(news.get(q), end)) for q, i, _ in rows if news.get(q)]
+        rows.sort(key=lambda r: -r[2][90])
+        rows = rows[:a.n]
+    else:
+        rows = select(views, a.n, cache, end)
     print(f"прошли фильтры: {len(rows)}", file=sys.stderr)
+    return finish(a, steps, rows, news)
+
+
+def finish(a, steps, rows, news):
     if "photos" not in steps:
         return
     meta = commons_meta([i["image"].replace(" ", "_") for _, i, _ in rows])
@@ -306,9 +433,9 @@ def main():
             "aliases": al, "mentions_7d": v[7], "mentions_30d": v[30], "mentions_90d": v[90], "status": "active"})
         review.append([qid, name, records[-1]["description"], records[-1]["country"], v[90], "photo" if photo_ok else "NO-PHOTO"])
     with open(VAR / "review.csv", "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.writer(f); w.writerow(["qid", "name", "description", "country", "views_90d", "photo"]); w.writerows(review)
+        w = csv.writer(f); w.writerow(["qid", "name", "description", "country", "mentions_90d", "photo"]); w.writerows(review)
     if "load" in steps:
-        load_db(records)
+        load_db(records, news or {})
 
 
 if __name__ == "__main__":
