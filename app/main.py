@@ -1,7 +1,7 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -12,10 +12,18 @@ from .config import settings
 from .db import get_db
 from .models import MentionHourly, Person
 from .i18n import pick_lang, translate
-from .weeks import day_bounds
+from . import api
+from .models import Result
+from .rounds import get_or_create_round
+from .security import COOKIE, issue_token, read_token
+from .weeks import day_bounds, week_bounds
 
 BASE = Path(__file__).parent
 app = FastAPI(title="weeklyvox", docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(api.router)
+PHOTOS = Path(__file__).resolve().parents[1] / "var" / "photos"
+if PHOTOS.exists():  # в проде раздаёт nginx
+    app.mount("/photos", StaticFiles(directory=PHOTOS), name="photos")
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 templates = Jinja2Templates(directory=BASE / "templates")
 
@@ -48,7 +56,9 @@ def news_cloud(db: Session, limit: int = 60) -> list[dict]:
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
     _, end = day_bounds()
-    return render(request, "index.html", week_end=end.isoformat(), cloud=news_cloud(db))
+    last = latest_period(db, "day")
+    return render(request, "index.html", week_end=end.isoformat(), cloud=news_cloud(db),
+                  last_day=last, last_res=top5(db, "day", last) if last else None)
 
 
 @app.get("/api/cloud")
@@ -59,3 +69,71 @@ def api_cloud(db: Session = Depends(get_db)):
 @app.get("/healthz")
 def healthz():
     return JSONResponse({"ok": True, "time": datetime.now(timezone.utc).isoformat()})
+
+
+def top5(db: Session, scope: str, period: date) -> dict:
+    """Пятёрка по каждой номинации. Только места — без чисел и процентов."""
+    out = {}
+    for kind in ("plus", "minus"):
+        rows = db.execute(select(Result.rank, Person).join(Person, Person.id == Result.person_id)
+                          .where(Result.scope == scope, Result.period_start == period, Result.kind == kind)
+                          .order_by(Result.rank, Person.display_name)).all()
+        shared = {r for r, _ in rows if sum(1 for x, _ in rows if x == r) > 1}
+        out[kind] = [{"rank": r, "p": p, "shared": r in shared, "winner": r == 1} for r, p in rows]
+    return out
+
+
+def latest_period(db: Session, scope: str) -> date | None:
+    return db.scalar(select(func.max(Result.period_start)).where(Result.scope == scope))
+
+
+@app.get("/vote", response_class=HTMLResponse)
+def vote_page(request: Request, db: Session = Depends(get_db)):
+    raw = request.cookies.get(COOKIE)
+    if not read_token(raw):
+        raw = issue_token()
+    _, end = day_bounds()
+    resp = render(request, "vote.html", token=raw, round_end=end.isoformat(),
+                  captcha=settings.captcha_enabled)
+    resp.set_cookie(COOKIE, raw, max_age=365 * 86400, samesite="lax", httponly=True)
+    return resp
+
+
+def _listing(request, db, scope, tpl):
+    rows = db.scalars(select(Result.period_start).where(Result.scope == scope).distinct().order_by(Result.period_start.desc()).limit(60)).all()
+    return render(request, tpl, periods=rows)
+
+
+@app.get("/days", response_class=HTMLResponse)
+def days(request: Request, db: Session = Depends(get_db)):
+    return _listing(request, db, "day", "periods.html")
+
+
+@app.get("/weeks", response_class=HTMLResponse)
+def weeks(request: Request, db: Session = Depends(get_db)):
+    return _listing(request, db, "week", "periods.html")
+
+
+def _period(request, db, scope, iso):
+    try:
+        d = date.fromisoformat(iso)
+    except ValueError:
+        raise HTTPException(404)
+    today = datetime.now(timezone.utc).date()
+    # результаты только закрытых периодов: открытый период не раскрываем
+    open_until = today if scope == "day" else week_bounds()[1].date()
+    if d >= open_until if scope == "day" else d >= week_bounds()[0].date():
+        raise HTTPException(404)
+    res = top5(db, scope, d)
+    end = d + timedelta(days=6) if scope == "week" else d
+    return render(request, "period.html", scope=scope, period=d, period_end=end, res=res)
+
+
+@app.get("/days/{iso}", response_class=HTMLResponse)
+def day_results(iso: str, request: Request, db: Session = Depends(get_db)):
+    return _period(request, db, "day", iso)
+
+
+@app.get("/weeks/{iso}", response_class=HTMLResponse)
+def week_results(iso: str, request: Request, db: Session = Depends(get_db)):
+    return _period(request, db, "week", iso)

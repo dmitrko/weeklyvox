@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t('nav.days') }} / {{ t('nav.weeks') }}</h1>
+<p><a href="/days">{{ t('nav.days') }}</a> · <a href="/weeks">{{ t('nav.weeks') }}</a></p>
+<ul>{% for d in periods %}<li><a href="{{ request.url.path }}/{{ d }}">{{ d }}</a></li>{% else %}<li class="muted">{{ t('res.none_yet') }}</li>{% endfor %}</ul>
+{% endblock %}

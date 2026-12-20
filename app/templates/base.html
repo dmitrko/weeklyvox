@@ -11,6 +11,7 @@
   <a class="brand" href="/">{{ t('site.name') }}</a>
   <nav>
     <a href="/vote">{{ t('nav.vote') }}</a>
+    <a href="/days">{{ t('nav.days') }}</a>
     <a href="/weeks">{{ t('nav.weeks') }}</a>
     <a href="/integrity">{{ t('nav.integrity') }}</a>
     {% for l in languages %}<a class="lang{% if l == lang %} on{% endif %}" href="?lang={{ l }}">{{ l|upper }}</a>{% endfor %}

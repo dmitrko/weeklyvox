@@ -1,12 +1,12 @@
-"""pg_trgm + unaccent и триграммный индекс для поиска по имени (только PostgreSQL)
+"""pg_trgm + unaccent и триграммный индекс (только PostgreSQL)
 
-Revision ID: c1a2pgtrgm
-Revises: b9f8f2cac000
+Revision ID: 0002
+Revises: 0001
 """
 from alembic import op
 
-revision = "c1a2pgtrgm"
-down_revision = "b9f8f2cac000"
+revision = "0002"
+down_revision = "0001"
 branch_labels = None
 depends_on = None
 

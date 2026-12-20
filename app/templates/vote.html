@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t('vote.title') }}</h1>
+<form id="vf" autocomplete="off" data-token="{{ token }}" data-captcha="{{ '1' if captcha else '0' }}">
+  <div class="pick" data-side="plus">
+    <label>👍 {{ t('vote.plus') }}</label>
+    <input type="text" id="plus_q" placeholder="{{ t('vote.search') }}" required>
+    <ul class="sugg" hidden></ul>
+    <div class="chosen" hidden></div>
+    <textarea id="plus_comment" maxlength="280" placeholder="{{ t('vote.comment') }}"></textarea>
+  </div>
+  <div class="pick" data-side="minus">
+    <label>👎 {{ t('vote.minus') }}</label>
+    <input type="text" id="minus_q" placeholder="{{ t('vote.search') }}" required>
+    <ul class="sugg" hidden></ul>
+    <div class="chosen" hidden></div>
+    <textarea id="minus_comment" maxlength="280" placeholder="{{ t('vote.comment') }}"></textarea>
+  </div>
+  <button class="btn" id="go" type="submit">{{ t('vote.submit') }}</button>
+  <p id="msg" class="muted" role="status"></p>
+</form>
+<div id="done" hidden>
+  <h2>{{ t('vote.accepted') }}</h2>
+  <p>{{ t('home.timer') }}: <b id="timer" data-end="{{ round_end }}">—</b></p>
+</div>
+<script src="{{ url_for('static', path='js/vote.js') }}" defer></script>
+<script>window.VOTE_I18N={{ {
+ 'same': t('vote.err.same_person'), 'pick': t('vote.err.pick'), 'captcha': t('vote.err.captcha'),
+ 'already': t('vote.err.already_voted'), 'closed': t('vote.err.closed'), 'contact': t('vote.err.comment_contact'),
+ 'limit': t('vote.err.rate_limited'), 'generic': t('vote.err.generic'), 'working': t('vote.working') }|tojson }};</script>
+{% endblock %}

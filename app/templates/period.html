@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "_top5.html" import top5 with context %}
+{% block content %}
+<h1>{% if scope == 'day' %}{{ t('res.day') }} {{ period }}{% else %}{{ t('res.week') }} {{ period }} — {{ period_end }}{% endif %}</h1>
+<div class="cols">
+  <section><h2>👍 {{ t('res.plus') }}</h2>{{ top5(res.plus) }}</section>
+  <section><h2>👎 {{ t('res.minus') }}</h2>{{ top5(res.minus) }}</section>
+</div>
+<p class="muted">{{ t('res.note') }}</p>
+{% endblock %}

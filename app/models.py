@@ -1,5 +1,5 @@
 """Модель данных по ТЗ, раздел 6."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (JSON, Date, DateTime, ForeignKey, Index, Integer,
                         Numeric, String, Text, UniqueConstraint)
@@ -32,10 +32,13 @@ class Person(Base):
     status: Mapped[str] = mapped_column(String(16), default="active")  # active | hidden
 
 
-class Week(Base):
-    __tablename__ = "weeks"
+class Round(Base):
+    """Раунд голосования = сутки UTC (ТЗ, корректировка 2026-12-20)."""
+    __tablename__ = "rounds"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), unique=True)
+    day: Mapped[date] = mapped_column(Date, unique=True)          # дата раунда (UTC)
+    week_start: Mapped[date] = mapped_column(Date, index=True)    # воскресенье недели, к которой относится раунд
+    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(16), default="open")  # open | closed
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -44,7 +47,7 @@ class Week(Base):
 class Vote(Base):
     __tablename__ = "votes"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    week_id: Mapped[int] = mapped_column(ForeignKey("weeks.id"))
+    round_id: Mapped[int] = mapped_column(ForeignKey("rounds.id"))
     token_hash: Mapped[str] = mapped_column(String(64))
     ip_hash: Mapped[str] = mapped_column(String(64))
     plus_person_id: Mapped[int] = mapped_column(ForeignKey("persons.id"))
@@ -54,15 +57,18 @@ class Vote(Base):
     weight: Mapped[float] = mapped_column(Numeric(4, 3), default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (
-        UniqueConstraint("week_id", "token_hash", name="uq_votes_week_token"),
-        Index("ix_votes_week_ip", "week_id", "ip_hash"),
+        UniqueConstraint("round_id", "token_hash", name="uq_votes_round_token"),
+        Index("ix_votes_round_ip", "round_id", "ip_hash"),
     )
 
 
 class Result(Base):
+    """Итоги: scope day (period_start = дата раунда) или week (period_start = воскресенье).
+    rank допускает ничью (1,1,3). weighted_votes/share наружу не публикуются."""
     __tablename__ = "results"
-    week_id: Mapped[int] = mapped_column(ForeignKey("weeks.id"), primary_key=True)
-    kind: Mapped[str] = mapped_column(String(5), primary_key=True)  # plus | minus
+    scope: Mapped[str] = mapped_column(String(4), primary_key=True)        # day | week
+    period_start: Mapped[date] = mapped_column(Date, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(5), primary_key=True)         # plus | minus
     person_id: Mapped[int] = mapped_column(ForeignKey("persons.id"), primary_key=True)
     weighted_votes: Mapped[float] = mapped_column(Numeric(12, 3), default=0)
     share: Mapped[float] = mapped_column(Numeric(6, 5), default=0)
@@ -103,7 +109,7 @@ class MentionDaily(Base):
 
 class FraudStat(Base):
     __tablename__ = "fraud_stats"
-    week_id: Mapped[int] = mapped_column(ForeignKey("weeks.id"), primary_key=True)
+    round_id: Mapped[int] = mapped_column(ForeignKey("rounds.id"), primary_key=True)
     metric: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[float] = mapped_column(Numeric(14, 3), default=0)
 

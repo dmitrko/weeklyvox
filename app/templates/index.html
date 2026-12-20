@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_top5.html" import top5 with context %}
 {% block content %}
 <section class="hero">
   <h1>{{ t('site.name') }}</h1>
@@ -15,8 +15,10 @@
 </section>
 {% endif %}
 <section>
-  <h2>{{ t('home.last_week') }}</h2>
-  <p>{{ t('home.no_results') }}</p>
+  <h2>{{ t('home.last_week') }}{% if last_day %} · {{ last_day }}{% endif %}</h2>
+  {% if last_res %}<div class="cols"><div><h3>👍 {{ t('res.plus') }}</h3>{{ top5(last_res.plus) }}</div><div><h3>👎 {{ t('res.minus') }}</h3>{{ top5(last_res.minus) }}</div></div>
+  <p><a href="/days/{{ last_day }}">{{ t('nav.days') }}</a></p>
+  {% else %}<p>{{ t('home.no_results') }}</p>{% endif %}
 </section>
 <script>
 (function(){var el=document.getElementById('timer'),end=new Date(el.dataset.end).getTime()+1000;
