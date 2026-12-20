@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t('site.name') }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">{{ t('site.name') }}</a>
+  <nav>
+    <a href="/vote">{{ t('nav.vote') }}</a>
+    <a href="/weeks">{{ t('nav.weeks') }}</a>
+    <a href="/integrity">{{ t('nav.integrity') }}</a>
+    {% for l in languages %}<a class="lang{% if l == lang %} on{% endif %}" href="?lang={{ l }}">{{ l|upper }}</a>{% endfor %}
+  </nav>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<footer>
+  <a href="/about">{{ t('footer.about') }}</a> · <a href="/terms">{{ t('footer.terms') }}</a> · <a href="/privacy">{{ t('footer.privacy') }}</a>
+  <p>{{ t('footer.cookies') }}</p>
+</footer>
+</body>
+</html>

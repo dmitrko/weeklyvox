@@ -1,0 +1,16 @@
+{
+  "site.name": "Voice of the People",
+  "site.tagline": "Once a week: one person to vote for and one to vote against. Results every Monday.",
+  "nav.home": "Home",
+  "nav.vote": "Vote",
+  "nav.weeks": "Past weeks",
+  "nav.integrity": "Voting integrity",
+  "home.timer": "Time until the week closes",
+  "home.vote_btn": "Vote",
+  "home.last_week": "Last week's results",
+  "home.no_results": "The first week is still running. Results appear on Monday.",
+  "footer.about": "About",
+  "footer.terms": "Terms",
+  "footer.privacy": "Privacy",
+  "footer.cookies": "Functional cookies and localStorage only. No analytics, no ads."
+}

@@ -1,0 +1,12 @@
+# Чувствительные данные: вся папка не попадает в git/GitHub
+.gitignor/
+
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+.venv/
+*.pyc
+*.db
+var/

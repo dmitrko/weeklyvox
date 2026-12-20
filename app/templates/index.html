@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>{{ t('site.name') }}</h1>
+  <p>{{ t('site.tagline') }}</p>
+  <p class="timer-label">{{ t('home.timer') }}</p>
+  <div id="timer" data-end="{{ week_end }}">—</div>
+  <a class="btn" href="/vote">{{ t('home.vote_btn') }}</a>
+</section>
+<section>
+  <h2>{{ t('home.last_week') }}</h2>
+  <p>{{ t('home.no_results') }}</p>
+</section>
+<script>
+(function(){var el=document.getElementById('timer'),end=new Date(el.dataset.end).getTime()+1000;
+function tick(){var s=Math.max(0,Math.floor((end-Date.now())/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+el.textContent=d+'d '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+tick();setInterval(tick,1000);})();
+</script>
+{% endblock %}
