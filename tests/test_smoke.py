@@ -20,3 +20,8 @@ def test_health():
 def test_week_bounds():
     s, e = week_bounds(datetime(2026, 12, 20, 15, tzinfo=timezone.utc))  # воскресенье
     assert (s.isoformat(), e.isoformat()) == ("2026-12-14T00:00:00+00:00", "2026-12-20T23:59:59+00:00")
+
+
+def test_cloud_api_ok():
+    r = c.get("/api/cloud")
+    assert r.status_code == 200 and isinstance(r.json(), list)

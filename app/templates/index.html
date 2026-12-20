@@ -7,6 +7,13 @@
   <div id="timer" data-end="{{ week_end }}">—</div>
   <a class="btn" href="/vote">{{ t('home.vote_btn') }}</a>
 </section>
+{% if cloud %}
+<section>
+  <h2>{{ t('home.cloud') }}</h2>
+  <p class="muted">{{ t('home.cloud_hint') }}</p>
+  <ul class="cloud">{% for c in cloud %}<li style="font-size:{{ c.size }}rem" title="{{ c.n }}">{{ c.name }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
 <section>
   <h2>{{ t('home.last_week') }}</h2>
   <p>{{ t('home.no_results') }}</p>

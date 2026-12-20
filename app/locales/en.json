@@ -9,6 +9,8 @@
   "home.vote_btn": "Vote",
   "home.last_week": "Last week's results",
   "home.no_results": "The first week is still running. Results appear on Monday.",
+  "home.cloud": "In the news, last 24 hours",
+  "home.cloud_hint": "Name size is the number of news articles mentioning the person in the last 24 hours, updated hourly. This is not voting data.",
   "footer.about": "About",
   "footer.terms": "Terms",
   "footer.privacy": "Privacy",

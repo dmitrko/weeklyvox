@@ -125,3 +125,11 @@ class TakedownRequest(Base):
     message: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), default="new")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class MentionHourly(Base):
+    """Упоминания в новостях по часам (GDELT GKG, файлы раз в 15 мин) — для облака тегов за 24 ч."""
+    __tablename__ = "mentions_hourly"
+    person_id: Mapped[int] = mapped_column(ForeignKey("persons.id"), primary_key=True)
+    hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)

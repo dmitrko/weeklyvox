@@ -8,3 +8,5 @@ nav a{margin-left:1rem;color:var(--accent)} .lang.on{font-weight:700}
 .timer-label{color:var(--muted);margin-bottom:0}
 .btn{background:var(--accent);color:#fff;padding:.7rem 1.6rem;border-radius:.4rem;text-decoration:none}
 footer{margin:3rem 0 1rem;color:var(--muted);font-size:.85rem}
+.cloud{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.2rem .9rem;align-items:baseline;justify-content:center;line-height:1.2}
+.cloud li{color:var(--accent);font-weight:600}.muted{color:var(--muted);font-size:.85rem}
