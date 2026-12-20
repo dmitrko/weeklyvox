@@ -13,7 +13,7 @@ from .db import get_db
 from .models import MentionHourly, Person
 from .i18n import pick_lang, translate
 from . import api
-from .models import Result
+from .models import FraudStat, Result, Round
 from .rounds import get_or_create_round
 from .security import COOKIE, issue_token, read_token
 from .weeks import day_bounds, week_bounds
@@ -32,8 +32,13 @@ def render(request: Request, name: str, **ctx) -> HTMLResponse:
     lang = pick_lang(request)
     ctx.update(request=request, lang=lang, languages=settings.languages,
                t=lambda k: translate(lang, k))
+    raw = request.cookies.get(COOKIE)
+    if not read_token(raw):
+        raw = issue_token()  # токен выдаём при первом заходе на любую страницу: его возраст считается от него (ТЗ 3.7 п.5)
+    ctx["token"] = raw
     resp = templates.TemplateResponse(request, name, ctx)
     resp.set_cookie("lang", lang, max_age=31536000, samesite="lax", httponly=True)
+    resp.set_cookie(COOKIE, raw, max_age=365 * 86400, samesite="lax", httponly=True)
     return resp
 
 
@@ -89,14 +94,8 @@ def latest_period(db: Session, scope: str) -> date | None:
 
 @app.get("/vote", response_class=HTMLResponse)
 def vote_page(request: Request, db: Session = Depends(get_db)):
-    raw = request.cookies.get(COOKIE)
-    if not read_token(raw):
-        raw = issue_token()
     _, end = day_bounds()
-    resp = render(request, "vote.html", token=raw, round_end=end.isoformat(),
-                  captcha=settings.captcha_enabled)
-    resp.set_cookie(COOKIE, raw, max_age=365 * 86400, samesite="lax", httponly=True)
-    return resp
+    return render(request, "vote.html", round_end=end.isoformat(), captcha=settings.captcha_enabled)
 
 
 def _listing(request, db, scope, tpl):
@@ -137,3 +136,34 @@ def day_results(iso: str, request: Request, db: Session = Depends(get_db)):
 @app.get("/weeks/{iso}", response_class=HTMLResponse)
 def week_results(iso: str, request: Request, db: Session = Depends(get_db)):
     return _period(request, db, "week", iso)
+
+
+INTEGRITY_FIELDS = ("attempts", "accepted", "rej_captcha", "rej_repeat", "rej_ip", "rej_other",
+                    "votes_reduced", "reactions_reduced", "top5_changed_plus", "top5_changed_minus")
+
+
+def integrity_rows(db: Session, days: int = 30) -> list[dict]:
+    """Только агрегаты по закрытым суткам. Пороги и правила не раскрываются (ТЗ 3.8)."""
+    rounds = db.scalars(select(Round).where(Round.status == "closed").order_by(Round.day.desc()).limit(days)).all()
+    out = []
+    for r in rounds:
+        m = {k: 0 for k in INTEGRITY_FIELDS}
+        m.update({k: int(v) for k, v in db.execute(select(FraudStat.metric, FraudStat.value).where(FraudStat.round_id == r.id)) if k in m})
+        out.append({"day": r.day, "week_start": r.week_start, **m,
+                    "rejected": m["rej_captcha"] + m["rej_repeat"] + m["rej_ip"] + m["rej_other"],
+                    "top5_changed": bool(m["top5_changed_plus"] or m["top5_changed_minus"])})
+    return out
+
+
+@app.get("/integrity", response_class=HTMLResponse)
+def integrity(request: Request, db: Session = Depends(get_db)):
+    rows = integrity_rows(db)
+    weeks = {}
+    for r in rows:
+        w = weeks.setdefault(r["week_start"], {"week_start": r["week_start"], "attempts": 0, "accepted": 0, "rejected": 0,
+                                               "votes_reduced": 0, "reactions_reduced": 0, "top5_changed": False})
+        for k in ("attempts", "accepted", "rejected", "votes_reduced", "reactions_reduced"):
+            w[k] += r[k]
+        w["top5_changed"] |= r["top5_changed"]
+    mx = max([r["attempts"] for r in rows] + [1])
+    return render(request, "integrity.html", rows=rows, weeks=sorted(weeks.values(), key=lambda w: w["week_start"], reverse=True), mx=mx)

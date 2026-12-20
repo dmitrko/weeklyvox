@@ -1,5 +1,5 @@
 """API голосования. Ни один ответ здесь не содержит счётчиков голосов (ТЗ 3.1, 7)."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
@@ -8,13 +8,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import search as psearch
+from . import stats
 from .config import settings
 from .db import get_db
 from .filters import clean_comment
-from .models import Person, Round, Vote
+from .models import Person, Reaction, Round, Vote
 from .rounds import get_or_create_round
 from .security import (altcha_challenge, altcha_verify, ip_hash, client_ip, post_limit_ip,
-                       post_limit_token, same_origin, token_from_request, token_hash)
+                       net_hash, post_limit_token, same_origin, token_from_request, token_hash)
 
 router = APIRouter()
 
@@ -49,11 +50,77 @@ def err(code: str, status: int = 400):
     return JSONResponse({"ok": False, "error": code}, status_code=status)
 
 
+# причина отказа -> группа для страницы «Честность голосования»
+_REJECT_GROUP = {"captcha": "rej_captcha", "already_voted": "rej_repeat", "ip_limit": "rej_ip", "rate_limited": "rej_ip"}
+
+
+def _reject(db: Session, rnd: Round | None, code: str, status: int = 400):
+    if rnd is not None:
+        stats.incr(db, rnd.id, _REJECT_GROUP.get(code, "rej_other"))
+    return err(code, status)
+
+
 @router.post("/api/vote")
 def api_vote(body: VoteIn, request: Request, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
     if not same_origin(request):
         return err("forbidden", 403)
+    rnd = get_or_create_round(db, now)  # время решает сервер (ТЗ 3.1)
+    stats.incr(db, rnd.id, "attempts")
+    ip = client_ip(request)
+    _, tok = token_from_request(request, body.token)
+    if not tok:
+        return _reject(db, rnd, "no_token")
+    th, ih = token_hash(tok), ip_hash(ip, now)
+    if not post_limit_ip.allow(ip) or not post_limit_token.allow(th):
+        return _reject(db, rnd, "rate_limited", 429)
+    if not altcha_verify(body.altcha):
+        return _reject(db, rnd, "captcha")
+    if body.plus_id == body.minus_id:
+        return _reject(db, rnd, "same_person")
+    persons = {p.id for p in db.scalars(select(Person).where(Person.id.in_([body.plus_id, body.minus_id]), Person.status == "active"))}
+    if body.plus_id not in persons or body.minus_id not in persons:
+        return _reject(db, rnd, "unknown_person")
+    plus_c, e1 = clean_comment(body.plus_comment)
+    minus_c, e2 = clean_comment(body.minus_comment)
+    if e1 or e2:
+        return _reject(db, rnd, e1 or e2)
+    if rnd.status != "open":
+        return _reject(db, rnd, "closed")
+    if db.scalar(select(Vote.id).where(Vote.round_id == rnd.id, Vote.token_hash == th)):
+        return _reject(db, rnd, "already_voted", 409)
+    if db.scalar(select(func.count()).select_from(Vote).where(Vote.round_id == rnd.id, Vote.ip_hash == ih)) >= settings.max_votes_per_ip_day:
+        return _reject(db, rnd, "ip_limit", 429)
+    young = (now.timestamp() - tok["t"]) < settings.young_token_seconds
+    w = settings.young_token_weight if young else 1.0
+    db.add(Vote(round_id=rnd.id, token_hash=th, ip_hash=ih, net_hash=net_hash(ip, now), plus_person_id=body.plus_id,
+                minus_person_id=body.minus_id, plus_comment=plus_c, minus_comment=minus_c, base_weight=w, weight=w))
+    try:
+        db.commit()
+    except Exception:  # уникальность (round_id, token_hash) при гонке
+        db.rollback()
+        return _reject(db, rnd, "already_voted", 409)
+    stats.incr(db, rnd.id, "accepted")
+    return {"ok": True}
+
+
+class ReactionIn(BaseModel):
+    vote_id: int
+    side: str       # plus | minus — чей комментарий
+    value: int      # 1 лайк, -1 дизлайк, 0 снять реакцию
+    token: str | None = None
+
+
+REACTION_WINDOW = timedelta(days=7)  # ТЗ 3.5: реакции открыты 7 суток после закрытия
+
+
+@router.post("/api/reactions")
+def api_reactions(body: ReactionIn, request: Request, db: Session = Depends(get_db)):
+    now = datetime.now(timezone.utc)
+    if not same_origin(request):
+        return err("forbidden", 403)
+    if body.side not in ("plus", "minus") or body.value not in (-1, 0, 1):
+        return err("bad_request")
     ip = client_ip(request)
     _, tok = token_from_request(request, body.token)
     if not tok:
@@ -61,30 +128,27 @@ def api_vote(body: VoteIn, request: Request, db: Session = Depends(get_db)):
     th, ih = token_hash(tok), ip_hash(ip, now)
     if not post_limit_ip.allow(ip) or not post_limit_token.allow(th):
         return err("rate_limited", 429)
-    if not altcha_verify(body.altcha):
-        return err("captcha")
-    if body.plus_id == body.minus_id:
-        return err("same_person")
-    persons = {p.id for p in db.scalars(select(Person).where(Person.id.in_([body.plus_id, body.minus_id]), Person.status == "active"))}
-    if body.plus_id not in persons or body.minus_id not in persons:
-        return err("unknown_person")
-    plus_c, e1 = clean_comment(body.plus_comment)
-    minus_c, e2 = clean_comment(body.minus_comment)
-    if e1 or e2:
-        return err(e1 or e2)
-    rnd = get_or_create_round(db, now)
-    if rnd.status != "open":  # время решает сервер (ТЗ 3.1)
+    v = db.get(Vote, body.vote_id)
+    text = None if not v else (v.plus_comment if body.side == "plus" else v.minus_comment)
+    if not v or not text:
+        return err("not_found", 404)
+    rnd = db.get(Round, v.round_id)
+    # комментарии скрыты до закрытия раунда, реакции — 7 суток после закрытия
+    end = rnd.end_at if rnd.end_at.tzinfo else rnd.end_at.replace(tzinfo=timezone.utc)
+    if rnd.status != "closed" or now > end + REACTION_WINDOW:
         return err("closed")
-    if db.scalar(select(Vote.id).where(Vote.round_id == rnd.id, Vote.token_hash == th)):
-        return err("already_voted", 409)
-    if db.scalar(select(func.count()).select_from(Vote).where(Vote.round_id == rnd.id, Vote.ip_hash == ih)) >= settings.max_votes_per_ip_day:
-        return err("ip_limit", 429)
-    young = (now.timestamp() - tok["t"]) < settings.young_token_seconds
-    db.add(Vote(round_id=rnd.id, token_hash=th, ip_hash=ih, plus_person_id=body.plus_id, minus_person_id=body.minus_id,
-                plus_comment=plus_c, minus_comment=minus_c, weight=settings.young_token_weight if young else 1.0))
-    try:
-        db.commit()
-    except Exception:  # уникальность (round_id, token_hash) при гонке
-        db.rollback()
-        return err("already_voted", 409)
+    if v.token_hash == th:
+        return err("own_comment")
+    r = db.scalar(select(Reaction).where(Reaction.vote_id == v.id, Reaction.side == body.side, Reaction.token_hash == th))
+    if body.value == 0:
+        if r:
+            db.delete(r)
+    else:
+        young = (now.timestamp() - tok["t"]) < settings.young_token_seconds
+        w = settings.young_token_weight if young else 1.0
+        if r:  # смена реакции; каждое изменение логируется временем и весом
+            r.value, r.base_weight, r.weight, r.ip_hash, r.created_at = body.value, w, w, ih, now
+        else:
+            db.add(Reaction(vote_id=v.id, side=body.side, token_hash=th, ip_hash=ih, value=body.value, base_weight=w, weight=w, created_at=now))
+    db.commit()
     return {"ok": True}

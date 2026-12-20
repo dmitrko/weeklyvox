@@ -72,7 +72,9 @@ def close_due(db: Session, now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     today = utc_today(now)
     closed, weeks = 0, set()
+    from . import antifraud  # поздний импорт: antifraud использует _rank из этого модуля
     for r in db.scalars(select(Round).where(Round.status == "open", Round.day < today)):
+        antifraud.run(db, r)  # сначала веса, потом итог: подсчёт один раз после закрытия (ТЗ 3.7 п.7)
         compute_day_results(db, r)
         r.status, r.closed_at = "closed", now
         weeks.add(r.week_start)
@@ -85,3 +87,17 @@ def close_due(db: Session, now: datetime | None = None) -> dict:
     db.commit()
     get_or_create_round(db, now)
     return {"closed": closed, "weeks": sorted(w.isoformat() for w in weeks if w < cur_week)}
+
+
+IP_HASH_TTL_DAYS = 60  # ТЗ 3.7 п.8: хеши IP не более 60 дней — указать в Privacy Policy
+
+
+def purge_ip_hashes(db: Session, now: datetime | None = None) -> dict:
+    """Обнуляет ip_hash/net_hash старше 60 дней (голоса и реакции остаются, идентифицирующая часть уходит)."""
+    from sqlalchemy import update
+    from .models import Reaction
+    cut = (now or datetime.now(timezone.utc)) - timedelta(days=IP_HASH_TTL_DAYS)
+    v = db.execute(update(Vote).where(Vote.created_at < cut, Vote.ip_hash != "").values(ip_hash="", net_hash=None)).rowcount
+    r = db.execute(update(Reaction).where(Reaction.created_at < cut, Reaction.ip_hash != "").values(ip_hash="")).rowcount
+    db.commit()
+    return {"votes": v, "reactions": r}

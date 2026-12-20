@@ -6,4 +6,5 @@
   <section><h2>👎 {{ t('res.minus') }}</h2>{{ top5(res.minus) }}</section>
 </div>
 <p class="muted">{{ t('res.note') }}</p>
+<p><a href="/integrity#{{ 'd-' if scope == 'day' else 'w-' }}{{ period }}">{{ t('res.integrity') }}</a></p>
 {% endblock %}

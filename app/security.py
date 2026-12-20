@@ -66,7 +66,7 @@ def same_origin(request: Request) -> bool:
 
 
 # ---------- ALTCHA ----------
-MAXNUMBER = 50_000
+MAXNUMBER = 20_000
 _used: dict[str, float] = {}  # shortcut: защита от повтора в памяти процесса; при нескольких воркерах — вынести в БД/Redis
 
 
@@ -120,3 +120,15 @@ class RateLimiter:
 
 post_limit_ip = RateLimiter(20, 60)
 post_limit_token = RateLimiter(10, 60)
+
+
+def net_hash(ip: str, now: datetime | None = None) -> str:
+    """HMAC подсети (/24 для IPv4, /48 для IPv6) — для поиска всплесков с одной сети; сам адрес не хранится."""
+    import ipaddress
+    now = now or datetime.now(timezone.utc)
+    try:
+        a = ipaddress.ip_address(ip)
+        net = ipaddress.ip_network(f"{ip}/{24 if a.version == 4 else 48}", strict=False)
+    except ValueError:
+        net = ip
+    return _h(f"net:{net}:{now:%Y-%m}")

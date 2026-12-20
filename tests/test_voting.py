@@ -88,7 +88,7 @@ def test_close_day_top5_ties_and_week():
         spec = [(1, 4), (1, 4), (1, 5), (2, 6), (3, 7)]
         for i, (pl, mi) in enumerate(spec):
             db.add(Vote(round_id=rnd.id, token_hash=f"t{i}", ip_hash=f"i{i}", plus_person_id=pl, minus_person_id=mi, weight=1))
-        db.add(Vote(round_id=rnd.id, token_hash="bad", ip_hash="ib", plus_person_id=7, minus_person_id=6, weight=0))  # вес 0 не считается
+        db.add(Vote(round_id=rnd.id, token_hash="bad", ip_hash="ib", plus_person_id=7, minus_person_id=6, base_weight=0, weight=0))  # вес 0 не считается
         db.commit()
         day = rnd.day
         out = close_due(db)

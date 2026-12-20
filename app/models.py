@@ -54,7 +54,9 @@ class Vote(Base):
     minus_person_id: Mapped[int] = mapped_column(ForeignKey("persons.id"))
     plus_comment: Mapped[str | None] = mapped_column(String(280))
     minus_comment: Mapped[str | None] = mapped_column(String(280))
-    weight: Mapped[float] = mapped_column(Numeric(4, 3), default=1)
+    net_hash: Mapped[str | None] = mapped_column(String(64), index=True)  # HMAC подсети /24 (IPv4) или /48 (IPv6)
+    base_weight: Mapped[float] = mapped_column(Numeric(4, 3), default=1, server_default="1")  # до антифрода (возраст токена)
+    weight: Mapped[float] = mapped_column(Numeric(4, 3), default=1)  # итоговый: после антифрода и ручной корректировки
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (
         UniqueConstraint("round_id", "token_hash", name="uq_votes_round_token"),
@@ -83,6 +85,7 @@ class Reaction(Base):
     token_hash: Mapped[str] = mapped_column(String(64))
     ip_hash: Mapped[str] = mapped_column(String(64))
     value: Mapped[int] = mapped_column(Integer)  # +1 / -1
+    base_weight: Mapped[float] = mapped_column(Numeric(4, 3), default=1, server_default="1")
     weight: Mapped[float] = mapped_column(Numeric(4, 3), default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (UniqueConstraint("vote_id", "side", "token_hash", name="uq_reaction"),)

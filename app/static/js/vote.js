@@ -43,13 +43,18 @@
     return '';
   }
 
+  // решение капчи начинаем считать, как только человек начал заполнять форму, чтобы к отправке оно было готово
+  var capPromise = null;
+  function ensureCaptcha() { if (!capPromise) capPromise = solveCaptcha(); return capPromise; }
+  form.addEventListener('focusin', ensureCaptcha);
+
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
     if (!sel.plus || !sel.minus) { msg.textContent = I.pick; return; }
     if (sel.plus === sel.minus) { msg.textContent = I.same; return; }
     var btn = document.getElementById('go'); btn.disabled = true; msg.textContent = I.working;
     try {
-      var captcha = await solveCaptcha();
+      var captcha = await ensureCaptcha(); capPromise = null;  // решение одноразовое
       var r = await fetch('/api/vote', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
         plus_id: sel.plus, minus_id: sel.minus, plus_comment: document.getElementById('plus_comment').value,
         minus_comment: document.getElementById('minus_comment').value, altcha: captcha, token: localStorage.getItem('vt')})});

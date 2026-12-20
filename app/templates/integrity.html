@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t('int.title') }}</h1>
+<p class="muted">{{ t('int.note') }}</p>
+
+{% if rows %}
+<h2>{{ t('int.chart') }}</h2>
+<svg viewBox="0 0 {{ rows|length * 14 + 4 }} 70" class="chart" role="img" aria-label="{{ t('int.chart') }}">
+  {% for r in rows|reverse %}
+  {% set h_ok = (r.accepted / mx * 60)|round(1) %}{% set h_rej = (r.rejected / mx * 60)|round(1) %}
+  <rect x="{{ loop.index0 * 14 + 2 }}" y="{{ 64 - h_ok }}" width="11" height="{{ h_ok }}" class="ok"><title>{{ r.day }}: {{ r.accepted }}</title></rect>
+  <rect x="{{ loop.index0 * 14 + 2 }}" y="{{ 64 - h_ok - h_rej }}" width="11" height="{{ h_rej }}" class="rej"><title>{{ r.day }}: {{ r.rejected }}</title></rect>
+  {% endfor %}
+</svg>
+<p class="muted"><span class="dot ok"></span> {{ t('int.accepted') }} <span class="dot rej"></span> {{ t('int.rejected') }}</p>
+
+<h2>{{ t('int.weeks') }}</h2>
+<table>
+  <tr><th>{{ t('int.period') }}</th><th>{{ t('int.attempts') }}</th><th>{{ t('int.accepted') }}</th><th>{{ t('int.rejected') }}</th><th>{{ t('int.reduced_votes') }}</th><th>{{ t('int.reduced_react') }}</th><th>{{ t('int.top5') }}</th></tr>
+  {% for w in weeks %}<tr id="w-{{ w.week_start }}"><td>{{ w.week_start }}</td><td>{{ w.attempts }}</td><td>{{ w.accepted }}</td><td>{{ w.rejected }}</td><td>{{ w.votes_reduced }}</td><td>{{ w.reactions_reduced }}</td><td>{{ t('int.yes') if w.top5_changed else t('int.no') }}</td></tr>{% endfor %}
+</table>
+
+<h2>{{ t('int.days') }}</h2>
+<table>
+  <tr><th>{{ t('int.period') }}</th><th>{{ t('int.attempts') }}</th><th>{{ t('int.accepted') }}</th><th>{{ t('int.rej_captcha') }}</th><th>{{ t('int.rej_repeat') }}</th><th>{{ t('int.rej_ip') }}</th><th>{{ t('int.rej_other') }}</th><th>{{ t('int.reduced_votes') }}</th><th>{{ t('int.reduced_react') }}</th><th>{{ t('int.top5') }}</th></tr>
+  {% for r in rows %}<tr id="d-{{ r.day }}"><td>{{ r.day }}</td><td>{{ r.attempts }}</td><td>{{ r.accepted }}</td><td>{{ r.rej_captcha }}</td><td>{{ r.rej_repeat }}</td><td>{{ r.rej_ip }}</td><td>{{ r.rej_other }}</td><td>{{ r.votes_reduced }}</td><td>{{ r.reactions_reduced }}</td><td>{{ t('int.yes') if r.top5_changed else t('int.no') }}</td></tr>{% endfor %}
+</table>
+{% else %}<p>{{ t('res.none_yet') }}</p>{% endif %}
+{% endblock %}
