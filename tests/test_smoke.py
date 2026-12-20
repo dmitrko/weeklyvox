@@ -25,3 +25,11 @@ def test_day_bounds():
 def test_cloud_api_ok():
     r = c.get("/api/cloud")
     assert r.status_code == 200 and isinstance(r.json(), list)
+
+
+def test_week_starts_sunday():
+    from app.weeks import week_bounds
+    for day in (20, 23, 26):  # вс 20.12, ср 23.12, сб 26.12
+        s, e = week_bounds(datetime(2026, 12, day, 15, tzinfo=timezone.utc))
+        assert (s.isoformat(), e.isoformat()) == ("2026-12-20T00:00:00+00:00", "2026-12-26T23:59:59+00:00")
+    assert week_bounds(datetime(2026, 12, 27, 0, 0, 1, tzinfo=timezone.utc))[0].day == 27
