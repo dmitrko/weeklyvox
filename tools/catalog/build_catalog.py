@@ -18,7 +18,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 VAR = ROOT / "var" / "catalog"
 PHOTOS = ROOT / "var" / "photos"
-UA = "weeklyvox-catalog/0.1 (non-commercial voting site prototype)"
+UA = "weeklyvox-catalog/0.1 (https://github.com/dmitrko/weeklyvox)"
 client = httpx.Client(headers={"User-Agent": UA}, timeout=60, follow_redirects=True)
 
 FREE_LICENSE = re.compile(r"^(cc0|cc[- ]by|cc[- ]by[- ]sa|pd|public domain|attribution|gfdl|fal|copyrighted free use)", re.I)
@@ -117,7 +117,7 @@ def step_resolve(top_candidates):
                 "action": "wbgetentities", "format": "json", "sites": f"{p}wiki",
                 "titles": "|".join(t.replace("_", " ") for t in chunk),
                 "props": "claims|sitelinks|labels|descriptions|aliases",
-                "languages": "en|ru|de", "sitefilter": "enwiki|ruwiki|dewiki|nlwiki", "normalize": 1})
+                "languages": "en|ru|de", "sitefilter": "enwiki|ruwiki|dewiki|nlwiki"})
             ents = {}
             for e in (j or {}).get("entities", {}).values():
                 if "claims" not in e:
