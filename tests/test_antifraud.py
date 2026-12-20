@@ -168,3 +168,32 @@ def test_purge_ip_hashes_after_60_days():
         assert purge_ip_hashes(db)["votes"] == 1
         got = {v.token_hash: (v.ip_hash, v.net_hash) for v in db.scalars(select(Vote))}
     assert got["p0"] == ("", None) and got["p1"] == ("secret", "n")
+
+
+def test_comments_sorting_reactions_and_person_card():
+    from app.comments import wilson
+    assert wilson(10, 0) > wilson(1, 0) > wilson(0, 5) == 0.0 or wilson(0, 5) < wilson(1, 0)
+    with SessionLocal() as db:
+        rnd = get_or_create_round(db, yesterday())
+        for i, txt in enumerate(["first", "second", "third"]):
+            db.add(Vote(round_id=rnd.id, token_hash=f"c{i}", ip_hash=f"ci{i}", net_hash=f"cn{i}", plus_person_id=1, minus_person_id=2,
+                        plus_comment=txt, created_at=yesterday() + timedelta(minutes=i)))
+        db.commit()
+        vids = [v.id for v in db.scalars(select(Vote).order_by(Vote.id))]
+        for k in range(5):   # «second» — очень популярный, «first» — спорный
+            db.add(Reaction(vote_id=vids[1], side="plus", token_hash=f"r{k}", ip_hash="x", value=1))
+        db.add(Reaction(vote_id=vids[0], side="plus", token_hash="rr1", ip_hash="x", value=1))
+        db.add(Reaction(vote_id=vids[0], side="plus", token_hash="rr2", ip_hash="x", value=-1))
+        db.commit()
+        close_due(db)
+        day = rnd.day
+    c = new_client()
+    html = c.get(f"/days/{day}").text
+    assert html.index("second") < html.index("first") < html.index("third")          # лучшие
+    assert c.get(f"/days/{day}?sort=new").text.index("third") < c.get(f"/days/{day}?sort=new").text.index("first")
+    assert c.get(f"/days/{day}?sort=hot").text.index("first") < c.get(f"/days/{day}?sort=hot").text.index("third")
+    r = c.post("/api/reactions", json={"vote_id": vids[2], "side": "plus", "value": 1})
+    assert r.status_code == 200 and r.json()["ok"]
+    assert 'class="rx on"' in c.get(f"/days/{day}").text
+    p = c.get("/p/1")
+    assert p.status_code == 200 and "Alice Alpha" in p.text and c.get("/p/999").status_code == 404

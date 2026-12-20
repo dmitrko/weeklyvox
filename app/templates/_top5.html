@@ -4,7 +4,7 @@
   <li class="{% if r.winner %}winner{% endif %}">
     {% if r.p.photo_path %}<img src="/photos/{{ r.p.photo_path }}_200.webp" alt="" width="48" height="48" loading="lazy">
     {% else %}<span class="ava">{{ r.p.display_name[:1] }}</span>{% endif %}
-    <span class="nm"><b>{{ r.p.display_name }}</b><small>{{ r.p.description[:70] }}</small></span>
+    <span class="nm"><b><a href="/p/{{ r.p.id }}">{{ r.p.display_name }}</a></b><small>{{ r.p.description[:70] }}</small></span>
     <span class="pl">{{ r.rank }}{% if r.shared %} <em>{{ t('res.shared') }}</em>{% endif %}</span>
   </li>
 {% endfor %}

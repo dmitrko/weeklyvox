@@ -6,5 +6,36 @@
   <section><h2>👎 {{ t('res.minus') }}</h2>{{ top5(res.minus) }}</section>
 </div>
 <p class="muted">{{ t('res.note') }}</p>
+{% if comments %}
+<section class="comments">
+  <h2>{{ t('cm.title') }}</h2>
+  <p class="sorts">{% for k in ['best','new','hot'] %}<a href="?sort={{ k }}" class="{{ 'on' if sort == k }}">{{ t('cm.sort.' + k) }}</a>{% endfor %}</p>
+  <div class="cols">
+  {% for kind, icon in [('plus','👍'),('minus','👎')] %}{% set cm = comments[kind] %}
+  <div><h3>{{ icon }} {{ t('res.' + kind) }}</h3>
+    {% for c in cm['items'] %}
+    <article class="cm" data-vote="{{ c.id }}" data-side="{{ kind }}" data-mine="{{ c.mine }}">
+      <header><a href="/p/{{ c.person_id }}">{{ c.person }}</a></header>
+      <p>{{ c.text }}</p>
+      <footer>
+        {% if can_react and not c.own %}
+        <button class="rx{{ ' on' if c.mine == 1 }}" data-v="1" aria-label="{{ t('cm.like') }}">👍 <span class="n">{{ c.up_n }}</span></button>
+        <button class="rx{{ ' on' if c.mine == -1 }}" data-v="-1" aria-label="{{ t('cm.dislike') }}">👎 <span class="n">{{ c.down_n }}</span></button>
+        {% else %}<span class="muted">👍 {{ c.up_n }} · 👎 {{ c.down_n }}</span>{% endif %}
+      </footer>
+    </article>
+    {% else %}<p class="muted">{{ t('cm.none') }}</p>{% endfor %}
+    {% if cm['pages'] > 1 %}<p class="pager">
+      {% set qp = 'p' + kind[0] %}
+      {% if cm['page'] > 1 %}<a href="?sort={{ sort }}&{{ qp }}={{ cm['page'] - 1 }}">←</a>{% endif %}
+      {{ cm['page'] }} / {{ cm['pages'] }}
+      {% if cm['page'] < cm['pages'] %}<a href="?sort={{ sort }}&{{ qp }}={{ cm['page'] + 1 }}">→</a>{% endif %}</p>{% endif %}
+  </div>
+  {% endfor %}
+  </div>
+  <p class="muted" id="rx-err" hidden>{{ t('cm.err') }}</p>
+</section>
+{% if can_react %}<script src="/static/js/react.js" defer></script>{% endif %}
+{% endif %}
 <p><a href="/integrity#{{ 'd-' if scope == 'day' else 'w-' }}{{ period }}">{{ t('res.integrity') }}</a></p>
 {% endblock %}

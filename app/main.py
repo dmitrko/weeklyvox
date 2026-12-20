@@ -14,8 +14,9 @@ from .models import MentionHourly, Person
 from .i18n import pick_lang, translate
 from . import api
 from .models import FraudStat, Result, Round
+from .comments import SORTS, comment_page, reactions_open
 from .rounds import get_or_create_round
-from .security import COOKIE, issue_token, read_token
+from .security import COOKIE, issue_token, read_token, token_from_request, token_hash
 from .weeks import day_bounds, week_bounds
 
 BASE = Path(__file__).parent
@@ -125,7 +126,31 @@ def _period(request, db, scope, iso):
         raise HTTPException(404)
     res = top5(db, scope, d)
     end = d + timedelta(days=6) if scope == "week" else d
-    return render(request, "period.html", scope=scope, period=d, period_end=end, res=res)
+    ctx = {}
+    if scope == "day":
+        sort = request.query_params.get("sort", "best")
+        sort = sort if sort in SORTS else "best"
+        rnd = db.scalar(select(Round).where(Round.day == d))
+        _, tok = token_from_request(request, None)
+        mine = token_hash(tok) if tok else None
+        if rnd is not None:
+            def pg(name):
+                v = request.query_params.get(name, "1")
+                return int(v) if v.isdigit() else 1
+            ctx = {"sort": sort, "can_react": reactions_open(rnd, datetime.now(timezone.utc)),
+                   "comments": {k: comment_page(db, rnd, k, [x["p"].id for x in res[k]], sort, pg("p" + k[0]), mine)
+                                for k in ("plus", "minus")}}
+    return render(request, "period.html", scope=scope, period=d, period_end=end, res=res, **ctx)
+
+
+@app.get("/p/{pid}", response_class=HTMLResponse)
+def person_card(pid: int, request: Request, db: Session = Depends(get_db)):
+    p = db.get(Person, pid)
+    if not p or p.status != "active":
+        raise HTTPException(404)
+    hist = db.execute(select(Result.scope, Result.period_start, Result.kind, Result.rank).where(Result.person_id == pid)
+                      .order_by(Result.period_start.desc()).limit(60)).all()
+    return render(request, "person.html", p=p, hist=hist)
 
 
 @app.get("/days/{iso}", response_class=HTMLResponse)

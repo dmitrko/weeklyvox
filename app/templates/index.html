@@ -11,7 +11,7 @@
 <section>
   <h2>{{ t('home.cloud') }}</h2>
   <p class="muted">{{ t('home.cloud_hint') }}</p>
-  <ul class="cloud">{% for c in cloud %}<li style="font-size:{{ c.size }}rem" title="{{ c.n }}">{{ c.name }}</li>{% endfor %}</ul>
+  <ul class="cloud">{% for c in cloud %}<li style="font-size:{{ c.size }}rem" title="{{ c.n }}"><a href="/p/{{ c.id }}">{{ c.name }}</a></li>{% endfor %}</ul>
 </section>
 {% endif %}
 <section>

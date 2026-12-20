@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="person">
+  {% if p.photo_path %}<img src="/photos/{{ p.photo_path }}_600.webp" alt="{{ p.display_name }}" width="240">
+  {% else %}<span class="ava big">{{ p.display_name[:1] }}</span>{% endif %}
+  <div>
+    <h1>{{ p.display_name }}</h1>
+    <p>{{ p.description }}</p>
+    {% if p.wikipedia_url %}<p><a href="{{ p.wikipedia_url }}" rel="noopener nofollow">{{ t('pc.wiki') }}</a></p>{% endif %}
+    {% if p.photo_path and p.photo_license %}<p class="muted">{{ t('pc.photo') }}: {{ p.photo_author or '' }} · {{ p.photo_license }}</p>{% endif %}
+  </div>
+</article>
+<h2>{{ t('pc.history') }}</h2>
+{% if hist %}
+<table><tr><th>{{ t('int.period') }}</th><th></th><th>{{ t('pc.place') }}</th></tr>
+{% for h in hist %}<tr><td><a href="/{{ 'days' if h.scope == 'day' else 'weeks' }}/{{ h.period_start }}">{{ t('pc.' + h.scope) }} {{ h.period_start }}</a></td>
+<td>{{ '👍' if h.kind == 'plus' else '👎' }} {{ t('res.' + h.kind) }}</td><td>{{ h.rank }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="muted">{{ t('pc.none') }}</p>{% endif %}
+<p><a href="/vote">{{ t('home.vote_btn') }}</a></p>
+{% endblock %}

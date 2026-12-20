@@ -59,5 +59,20 @@
   "int.top5": "Top 5 would change without checks",
   "int.yes": "yes",
   "int.no": "no",
-  "res.integrity": "Voting integrity for this period"
+  "res.integrity": "Voting integrity for this period",
+  "cm.title": "Comments",
+  "cm.sort.best": "Best",
+  "cm.sort.new": "Newest",
+  "cm.sort.hot": "Controversial",
+  "cm.none": "No comments",
+  "cm.like": "Agree",
+  "cm.dislike": "Disagree",
+  "cm.err": "Could not save the reaction",
+  "pc.wiki": "Wikipedia article",
+  "pc.photo": "Photo",
+  "pc.history": "Places in results",
+  "pc.place": "Place",
+  "pc.day": "Day",
+  "pc.week": "Week",
+  "pc.none": "Not in the results yet"
 }
