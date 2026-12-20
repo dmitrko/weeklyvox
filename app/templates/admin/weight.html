@@ -1,0 +1,7 @@
+{% extends "admin/base.html" %}{% block content %}
+<h1>Ручной вес голоса</h1>{% if msg %}<p><b>{{ msg }}</b></p>{% endif %}
+<p class="muted">Вес от 0 до 1; пустое поле возвращает автоматический вес. Детектор ручную правку не затирает. Закрытые сутки (и завершённая неделя) пересчитываются, действие пишется в журнал.</p>
+<form method="post" action="/admin/weight" style="max-width:24rem">
+<p><label>ID голоса<input type="text" name="vote_id" inputmode="numeric" required></label></p>
+<p><label>Вес<input type="text" name="weight"></label></p>
+<p><label>Причина (обязательно)<input type="text" name="reason" required></label></p><button class="btn">Применить</button></form>{% endblock %}

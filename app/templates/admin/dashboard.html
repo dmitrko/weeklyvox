@@ -1,0 +1,4 @@
+{% extends "admin/base.html" %}{% block content %}
+<h1>Главная</h1>
+<ul><li><a href="/admin/reports">Комментарии с жалобами: {{ n_rep }}</a></li>
+<li><a href="/admin/takedowns">Новые запросы на удаление: {{ n_tk }}</a></li></ul>{% endblock %}

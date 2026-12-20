@@ -32,3 +32,4 @@ table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.5rem 0 1.5rem
 .rx{background:transparent;border:1px solid rgba(127,127,127,.5);border-radius:1rem;padding:.1rem .7rem;margin-right:.4rem;color:var(--fg);cursor:pointer;font:inherit}.rx.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .pager{text-align:center}.pager a{margin:0 .6rem}
 .person{display:flex;gap:1.5rem;align-items:flex-start;flex-wrap:wrap}.person img{border-radius:.5rem;height:auto;max-width:100%}.ava.big{width:160px;height:160px;font-size:4rem;border-radius:.5rem}
+.rp{background:none;border:0;cursor:pointer;color:var(--muted);font-size:1rem}.tk{margin:1.5rem 0}

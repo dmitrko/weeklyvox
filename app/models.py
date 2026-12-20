@@ -1,7 +1,7 @@
 """Модель данных по ТЗ, раздел 6."""
 from datetime import date, datetime, timezone
 
-from sqlalchemy import (JSON, Date, DateTime, ForeignKey, Index, Integer,
+from sqlalchemy import (Boolean, false, JSON, Date, DateTime, ForeignKey, Index, Integer,
                         Numeric, String, Text, UniqueConstraint)
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -57,6 +57,9 @@ class Vote(Base):
     net_hash: Mapped[str | None] = mapped_column(String(64), index=True)  # HMAC подсети /24 (IPv4) или /48 (IPv6)
     base_weight: Mapped[float] = mapped_column(Numeric(4, 3), default=1, server_default="1")  # до антифрода (возраст токена)
     weight: Mapped[float] = mapped_column(Numeric(4, 3), default=1)  # итоговый: после антифрода и ручной корректировки
+    weight_manual: Mapped[float | None] = mapped_column(Numeric(4, 3))  # ручная правка админа: детектор её не трогает
+    plus_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # комментарий скрыт (жалобы/админ)
+    minus_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (
         UniqueConstraint("round_id", "token_hash", name="uq_votes_round_token"),
@@ -117,6 +120,14 @@ class FraudStat(Base):
     value: Mapped[float] = mapped_column(Numeric(14, 3), default=0)
 
 
+class Admin(Base):
+    __tablename__ = "admins"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    login: Mapped[str] = mapped_column(String(64), unique=True)
+    totp_secret: Mapped[str] = mapped_column(String(64))  # shortcut: в открытом виде; шифровать при выходе в прод
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class AdminLog(Base):
     __tablename__ = "admin_log"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -132,6 +143,7 @@ class TakedownRequest(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     person_id: Mapped[int] = mapped_column(ForeignKey("persons.id"))
     message: Mapped[str] = mapped_column(Text)
+    contact: Mapped[str] = mapped_column(String(200), default="")
     status: Mapped[str] = mapped_column(String(16), default="new")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 

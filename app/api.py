@@ -12,7 +12,7 @@ from . import stats
 from .config import settings
 from .db import get_db
 from .filters import clean_comment
-from .models import Person, Reaction, Round, Vote
+from .models import AdminLog, Person, Reaction, Report, Round, TakedownRequest, Vote
 from .rounds import get_or_create_round
 from .security import (altcha_challenge, altcha_verify, ip_hash, client_ip, post_limit_ip,
                        net_hash, post_limit_token, same_origin, token_from_request, token_hash)
@@ -150,5 +150,66 @@ def api_reactions(body: ReactionIn, request: Request, db: Session = Depends(get_
             r.value, r.base_weight, r.weight, r.ip_hash, r.created_at = body.value, w, w, ih, now
         else:
             db.add(Reaction(vote_id=v.id, side=body.side, token_hash=th, ip_hash=ih, value=body.value, base_weight=w, weight=w, created_at=now))
+    db.commit()
+    return {"ok": True}
+
+
+class ReportIn(BaseModel):
+    vote_id: int
+    side: str
+    reason: str = ""
+    token: str | None = None
+
+
+@router.post("/api/report")
+def api_report(request: Request, body: ReportIn, db: Session = Depends(get_db)):
+    """Жалоба на комментарий (DSA, механизм уведомлений). report_hide_threshold жалоб от разных токенов скрывают его до решения админа."""
+    if not same_origin(request):
+        return err("forbidden", 403)
+    if body.side not in ("plus", "minus"):
+        return err("bad_request")
+    ip = client_ip(request)
+    _, tok = token_from_request(request, body.token)
+    if not tok:
+        return err("no_token")
+    th = token_hash(tok)
+    if not post_limit_ip.allow(ip) or not post_limit_token.allow(th):
+        return err("rate_limited", 429)
+    v = db.get(Vote, body.vote_id)
+    text = None if not v else (v.plus_comment if body.side == "plus" else v.minus_comment)
+    if not v or not text:
+        return err("not_found", 404)
+    if db.get(Round, v.round_id).status != "closed":
+        return err("closed")  # комментарии открытых суток никому не видны
+    if v.token_hash == th:
+        return err("own_comment")
+    if not db.scalar(select(Report.id).where(Report.vote_id == v.id, Report.side == body.side, Report.token_hash == th)):
+        db.add(Report(vote_id=v.id, side=body.side, token_hash=th, reason=body.reason[:500]))
+        db.flush()
+        n = db.scalar(select(func.count()).select_from(Report).where(Report.vote_id == v.id, Report.side == body.side, Report.status == "new"))
+        if n >= settings.report_hide_threshold and not getattr(v, f"{body.side}_hidden"):
+            setattr(v, f"{body.side}_hidden", True)
+            db.add(AdminLog(admin_id=0, action="auto_hide", target=f"vote:{v.id}:{body.side}", reason=f"{n} жалоб"))
+        db.commit()
+    return {"ok": True}
+
+
+class TakedownIn(BaseModel):
+    person_id: int
+    message: str
+    contact: str = ""
+
+
+@router.post("/api/takedown")
+def api_takedown(request: Request, body: TakedownIn, db: Session = Depends(get_db)):
+    """Запрос на удаление/исправление данных о человеке (DSA/GDPR). Контакт необязателен."""
+    if not same_origin(request):
+        return err("forbidden", 403)
+    if not post_limit_ip.allow("tk" + client_ip(request)):
+        return err("rate_limited", 429)
+    msg = body.message.strip()
+    if not (10 <= len(msg) <= 2000) or len(body.contact) > 200 or not db.get(Person, body.person_id):
+        return err("bad_request")
+    db.add(TakedownRequest(person_id=body.person_id, message=msg, contact=body.contact.strip()))
     db.commit()
     return {"ok": True}

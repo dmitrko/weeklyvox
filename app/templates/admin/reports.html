@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% macro acts(c, first) %}
+<form method="post" action="/admin/comment" style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
+<input type="hidden" name="vote_id" value="{{ c.vote_id }}"><input type="hidden" name="side" value="{{ c.side }}">
+<input type="text" name="reason" placeholder="причина (в журнал)" style="max-width:16rem">
+{% if c.hidden %}<button class="btn" name="action" value="restore">Вернуть</button>
+{% else %}<button class="btn" name="action" value="hide">Скрыть</button><button class="btn" name="action" value="dismiss">Отклонить жалобы</button>{% endif %}
+</form>{% endmacro %}
+{% block content %}
+<h1>Жалобы на комментарии</h1>
+{% for c in queue %}<article class="cm"><header>{{ c.person }} · {{ '👍 за' if c.side == 'plus' else '👎 против' }} · жалоб: {{ c.n }}{% if c.hidden %} · <b>скрыт</b>{% endif %}</header>
+<p>{{ c.text }}</p>{{ acts(c) }}</article>{% else %}<p class="muted">Очередь пуста</p>{% endfor %}
+<h2>Скрытые комментарии</h2>
+{% for c in hidden %}<article class="cm"><header>{{ c.person }} · {{ c.side }}</header><p>{{ c.text }}</p>{{ acts(c) }}</article>{% else %}<p class="muted">Нет</p>{% endfor %}
+{% endblock %}

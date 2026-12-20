@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block content %}
+{% if lang == 'ru' %}
+<h1>О проекте</h1>
+<p>«Голос народа» — анонимное ежедневное голосование: каждый день посетитель выбирает одного человека «за» и одного «против». Сутки закрываются в полночь UTC, публикуются места первой пятёрки (без числа голосов), раз в неделю — недельная пятёрка.</p>
+<p>Список людей составлен по упоминаемости в мировых новостях (источник — открытые данные GDELT), сведения и фото — Wikidata, Википедия, Wikimedia Commons (свободные лицензии, автор указан на карточке).</p>
+<p>Мнения в комментариях принадлежат голосующим, а не проекту. Проект не связан ни с одним из упомянутых людей.</p>
+<h2>Владелец сайта</h2>
+<p>{{ owner.owner_name or '[имя владельца — будет указано]' }}<br>KVK: {{ owner.owner_kvk or '[номер KVK — будет указан]' }}<br>E-mail: {{ owner.owner_email or '[e-mail — будет указан]' }}</p>
+<h2>Жалобы и запросы</h2>
+<p>Пожаловаться на комментарий можно кнопкой «⚑» на странице итогов. Запрос на удаление или исправление данных о человеке — на его карточке. Нашли нарушение или ошибку — напишите на e-mail выше.</p>
+{% else %}
+<h1>About</h1>
+<p>"Voice of the People" is an anonymous daily vote: each day a visitor picks one person to vote for and one to vote against. Each day closes at midnight UTC; the top-five places (without vote counts) are published, and a weekly top five once a week.</p>
+<p>The list of people is built from how often they are mentioned in world news (open GDELT data); facts and photos come from Wikidata, Wikipedia and Wikimedia Commons (free licences, author credited on the card).</p>
+<p>Comments express the views of voters, not of the project. The project is not affiliated with any of the people listed.</p>
+<h2>Site owner</h2>
+<p>{{ owner.owner_name or '[owner name — to be added]' }}<br>KVK: {{ owner.owner_kvk or '[KVK number — to be added]' }}<br>E-mail: {{ owner.owner_email or '[e-mail — to be added]' }}</p>
+<h2>Reports and requests</h2>
+<p>Report a comment with the "⚑" button on a results page. Request removal or correction of data about a person on their card. To report a violation or an error, write to the e-mail above.</p>
+{% endif %}
+{% endblock %}

@@ -22,6 +22,7 @@
         <button class="rx{{ ' on' if c.mine == 1 }}" data-v="1" aria-label="{{ t('cm.like') }}">👍 <span class="n">{{ c.up_n }}</span></button>
         <button class="rx{{ ' on' if c.mine == -1 }}" data-v="-1" aria-label="{{ t('cm.dislike') }}">👎 <span class="n">{{ c.down_n }}</span></button>
         {% else %}<span class="muted">👍 {{ c.up_n }} · 👎 {{ c.down_n }}</span>{% endif %}
+        {% if not c.own %}<button class="rp" title="{{ t('cm.report') }}" aria-label="{{ t('cm.report') }}">⚑</button>{% endif %}
       </footer>
     </article>
     {% else %}<p class="muted">{{ t('cm.none') }}</p>{% endfor %}
@@ -35,7 +36,7 @@
   </div>
   <p class="muted" id="rx-err" hidden>{{ t('cm.err') }}</p>
 </section>
-{% if can_react %}<script src="/static/js/react.js" defer></script>{% endif %}
+<script src="/static/js/react.js" defer></script>
 {% endif %}
 <p><a href="/integrity#{{ 'd-' if scope == 'day' else 'w-' }}{{ period }}">{{ t('res.integrity') }}</a></p>
 {% endblock %}

@@ -84,7 +84,7 @@ def detect_votes(db: Session, rnd: Round) -> dict:
 
     reduced = 0
     for v in votes:
-        v.weight = round(float(v.base_weight) * factor[v.id], 3)
+        v.weight = v.weight_manual if v.weight_manual is not None else round(float(v.base_weight) * factor[v.id], 3)  # ручная правка админа сильнее детектора
         reduced += 1 if float(v.weight) < float(v.base_weight) else 0
 
     changed = {k: int(_top(votes, "base_weight", k) != _top(votes, "weight", k)) for k in ("plus", "minus")}

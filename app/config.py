@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     max_votes_per_ip_day: int = 3            # ТЗ 3.7 п.3, теперь за сутки
     young_token_seconds: int = 0             # ТЗ 3.7 п.5
     young_token_weight: float = 0.5
+    owner_name: str = ""                    # для юридических страниц; пусто — показывается заглушка
+    owner_email: str = ""
+    owner_kvk: str = ""
+    report_hide_threshold: int = 5           # столько жалоб от разных токенов скрывают комментарий
+    admin_session_hours: int = 8
 
 
 settings = Settings()

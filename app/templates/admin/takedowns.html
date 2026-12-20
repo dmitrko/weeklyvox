@@ -1,0 +1,8 @@
+{% extends "admin/base.html" %}{% block content %}
+<h1>Запросы на удаление / исправление</h1>
+{% for t, p in rows %}<article class="cm"><header>{{ p.display_name }} (статус человека: {{ p.status }}) · запрос: {{ t.status }} · {{ t.created_at }}</header>
+<p>{{ t.message }}</p><p class="muted">Контакт: {{ t.contact or '—' }}</p>
+<form method="post" action="/admin/takedown/{{ t.id }}" style="display:flex;gap:.4rem;flex-wrap:wrap">
+<input type="text" name="reason" placeholder="причина (в журнал)" style="max-width:16rem">
+<button class="btn" name="action" value="hide">Скрыть человека</button><button class="btn" name="action" value="restore">Вернуть</button><button class="btn" name="action" value="reject">Отклонить</button></form></article>
+{% else %}<p class="muted">Запросов нет</p>{% endfor %}{% endblock %}

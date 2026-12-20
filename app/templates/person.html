@@ -17,5 +17,12 @@
 <td>{{ '👍' if h.kind == 'plus' else '👎' }} {{ t('res.' + h.kind) }}</td><td>{{ h.rank }}</td></tr>{% endfor %}
 </table>
 {% else %}<p class="muted">{{ t('pc.none') }}</p>{% endif %}
+<details class="tk"><summary>{{ t('pc.takedown') }}</summary>
+<form id="tk-form" data-person="{{ p.id }}"><p><textarea name="message" required minlength="10" maxlength="2000" placeholder="{{ t('pc.tk_msg') }}"></textarea></p>
+<p><input type="text" name="contact" maxlength="200" placeholder="{{ t('pc.tk_contact') }}"></p>
+<button class="btn">{{ t('pc.tk_send') }}</button> <span id="tk-res" class="muted"></span></form></details>
+<script>document.getElementById('tk-form').addEventListener('submit',function(e){e.preventDefault();var f=e.target;
+fetch('/api/takedown',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({person_id:+f.dataset.person,message:f.message.value,contact:f.contact.value})})
+.then(function(r){return r.json();}).then(function(j){document.getElementById('tk-res').textContent=j.ok?'{{ t("pc.tk_ok") }}':'{{ t("pc.tk_err") }}';if(j.ok)f.reset();});});</script>
 <p><a href="/vote">{{ t('home.vote_btn') }}</a></p>
 {% endblock %}

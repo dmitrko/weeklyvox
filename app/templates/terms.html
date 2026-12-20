@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block content %}
+{% if lang == 'ru' %}
+<h1>Условия использования</h1>
+<ol>
+<li>Один голос «за» и один «против» на устройство в сутки. Попытки накрутки (много голосов с одной сети, одинаковые комментарии и т. п.) снижают вес таких голосов; правила проверки не раскрываются, итоги проверок публикуются в агрегированном виде на странице «Честность голосования».</li>
+<li>Комментарий — до 280 символов, без ссылок, адресов e-mail, телефонов и оскорблений. Нельзя публиковать личные данные, призывы к насилию и клевету. Комментарии, на которые пожаловались, могут быть скрыты.</li>
+<li>Голосование — развлекательный опрос, а не научное исследование и не выражение позиции проекта. Результаты не являются фактическими утверждениями о людях.</li>
+<li>Люди в списке — публичные фигуры. Любой человек может запросить удаление или исправление данных на своей карточке.</li>
+<li>Сайт предоставляется «как есть», без гарантий доступности. Условия могут меняться; актуальная версия — на этой странице.</li>
+</ol>
+<p class="muted">Текст является рабочей версией и не проходил юридическую проверку.</p>
+{% else %}
+<h1>Terms of use</h1>
+<ol>
+<li>One vote "for" and one "against" per device per day. Manipulation attempts (many votes from one network, duplicate comments, etc.) reduce the weight of such votes; the checking rules are not disclosed, and aggregated check results are published on the "Voting integrity" page.</li>
+<li>A comment is up to 280 characters, without links, e-mail addresses, phone numbers or insults. Personal data, calls to violence and defamation are not allowed. Comments that are reported may be hidden.</li>
+<li>The vote is an entertainment poll, not scientific research and not the position of the project. Results are not statements of fact about people.</li>
+<li>People listed are public figures. Anyone may request removal or correction of data on their card.</li>
+<li>The site is provided "as is" without availability guarantees. The terms may change; the current version is on this page.</li>
+</ol>
+<p class="muted">This is a working draft and has not been legally reviewed.</p>
+{% endif %}{% endblock %}

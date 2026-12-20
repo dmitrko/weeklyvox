@@ -74,5 +74,12 @@
   "pc.place": "Place",
   "pc.day": "Day",
   "pc.week": "Week",
-  "pc.none": "Not in the results yet"
+  "pc.none": "Not in the results yet",
+  "cm.report": "Report this comment",
+  "pc.takedown": "Request removal or correction of data",
+  "pc.tk_msg": "What should be removed or corrected (10+ characters)",
+  "pc.tk_contact": "How to reach you (optional)",
+  "pc.tk_send": "Send",
+  "pc.tk_ok": "Request sent",
+  "pc.tk_err": "Could not send"
 }

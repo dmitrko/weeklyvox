@@ -31,10 +31,11 @@ def comment_page(db: Session, rnd: Round, kind: str, person_ids: list[int], sort
     """Комментарии к людям из пятёрки номинации. Голоса с весом 0 (отсеянные детектором) не показываются."""
     col = Vote.plus_comment if kind == "plus" else Vote.minus_comment
     pid = Vote.plus_person_id if kind == "plus" else Vote.minus_person_id
+    hid = Vote.plus_hidden if kind == "plus" else Vote.minus_hidden
     if not person_ids:
         return {"items": [], "pages": 0, "page": 1}
     rows = db.execute(select(Vote.id, Vote.token_hash, pid, col, Vote.created_at)
-                      .where(Vote.round_id == rnd.id, col.is_not(None), col != "", Vote.weight > 0, pid.in_(person_ids))).all()
+                      .where(Vote.round_id == rnd.id, col.is_not(None), col != "", hid.is_(False), Vote.weight > 0, pid.in_(person_ids))).all()
     ids = [r.id for r in rows]
     up, down, mine = {}, {}, {}
     if ids:

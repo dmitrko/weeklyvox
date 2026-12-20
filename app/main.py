@@ -12,7 +12,7 @@ from .config import settings
 from .db import get_db
 from .models import MentionHourly, Person
 from .i18n import pick_lang, translate
-from . import api
+from . import admin, api
 from .models import FraudStat, Result, Round
 from .comments import SORTS, comment_page, reactions_open
 from .rounds import get_or_create_round
@@ -22,6 +22,7 @@ from .weeks import day_bounds, week_bounds
 BASE = Path(__file__).parent
 app = FastAPI(title="weeklyvox", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(api.router)
+app.include_router(admin.router)
 PHOTOS = Path(__file__).resolve().parents[1] / "var" / "photos"
 if PHOTOS.exists():  # в проде раздаёт nginx
     app.mount("/photos", StaticFiles(directory=PHOTOS), name="photos")
@@ -82,7 +83,7 @@ def top5(db: Session, scope: str, period: date) -> dict:
     out = {}
     for kind in ("plus", "minus"):
         rows = db.execute(select(Result.rank, Person).join(Person, Person.id == Result.person_id)
-                          .where(Result.scope == scope, Result.period_start == period, Result.kind == kind)
+                          .where(Result.scope == scope, Result.period_start == period, Result.kind == kind, Person.status == "active")
                           .order_by(Result.rank, Person.display_name)).all()
         shared = {r for r, _ in rows if sum(1 for x, _ in rows if x == r) > 1}
         out[kind] = [{"rank": r, "p": p, "shared": r in shared, "winner": r == 1} for r, p in rows]
@@ -141,6 +142,21 @@ def _period(request, db, scope, iso):
                    "comments": {k: comment_page(db, rnd, k, [x["p"].id for x in res[k]], sort, pg("p" + k[0]), mine)
                                 for k in ("plus", "minus")}}
     return render(request, "period.html", scope=scope, period=d, period_end=end, res=res, **ctx)
+
+
+@app.get("/about", response_class=HTMLResponse)
+def about(request: Request):
+    return render(request, "about.html", owner=settings)
+
+
+@app.get("/terms", response_class=HTMLResponse)
+def terms(request: Request):
+    return render(request, "terms.html", owner=settings)
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy(request: Request):
+    return render(request, "privacy.html", owner=settings)
 
 
 @app.get("/p/{pid}", response_class=HTMLResponse)

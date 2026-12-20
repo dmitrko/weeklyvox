@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block content %}
+{% if lang == 'ru' %}
+<h1>Политика конфиденциальности</h1>
+<p>Ответственный за данные: {{ owner.owner_name or '[владелец — будет указан]' }}, {{ owner.owner_email or '[e-mail — будет указан]' }}.</p>
+<h2>Что мы храним</h2>
+<ul>
+<li><b>Токен устройства</b> — случайный идентификатор в cookie и localStorage. Нужен, чтобы голосовать один раз в сутки. Из токена и IP нельзя узнать вас: в базе лежит только его хеш.</li>
+<li><b>Хеш IP-адреса и подсети</b> (HMAC с ежемесячной солью) — для защиты от накрутки. Сам IP не сохраняется. Хеши удаляются через 60 дней.</li>
+<li><b>Голос</b>: выбранные люди, необязательные комментарии, время, вес голоса.</li>
+<li><b>Реакции и жалобы</b> на комментарии (с хешем токена) хранятся до 1 года, комментарии — до 1 года (для возможных итогов месяца и года).</li>
+</ul>
+<h2>Чего нет</h2>
+<p>Нет аккаунтов, аналитики, рекламы, трекеров и передачи данных третьим лицам. Cookie — только технические (токен, язык).</p>
+<h2>Ваши права</h2>
+<p>Вы можете запросить сведения о данных, связанных с вашим устройством, или их удаление — напишите на e-mail выше. Учтите: данные хранятся в виде хешей, поэтому мы можем найти их только по токену из вашего браузера.</p>
+<p class="muted">Текст является рабочей версией и не проходил юридическую проверку.</p>
+{% else %}
+<h1>Privacy policy</h1>
+<p>Data controller: {{ owner.owner_name or '[owner — to be added]' }}, {{ owner.owner_email or '[e-mail — to be added]' }}.</p>
+<h2>What we store</h2>
+<ul>
+<li><b>Device token</b> — a random identifier in a cookie and localStorage, used to vote once per day. Only its hash is stored, and it cannot be used to identify you.</li>
+<li><b>Hash of the IP address and its network</b> (HMAC with a monthly salt) — to detect manipulation. The IP itself is not stored. The hashes are deleted after 60 days.</li>
+<li><b>Vote</b>: the people chosen, optional comments, time, vote weight.</li>
+<li><b>Reactions and reports</b> on comments (with a token hash) are kept up to 1 year; comments are kept up to 1 year (for possible month/year results).</li>
+</ul>
+<h2>What we do not do</h2>
+<p>No accounts, analytics, ads, trackers or sharing with third parties. Cookies are technical only (token, language).</p>
+<h2>Your rights</h2>
+<p>You may ask about data linked to your device or ask for its deletion by writing to the e-mail above. Note that data is stored as hashes, so we can find it only from the token in your browser.</p>
+<p class="muted">This is a working draft and has not been legally reviewed.</p>
+{% endif %}{% endblock %}
