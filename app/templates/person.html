@@ -10,6 +10,14 @@
     {% if p.photo_path and p.photo_license %}<p class="muted">{{ t('pc.photo') }}: {{ p.photo_author or '' }} · {{ p.photo_license }}</p>{% endif %}
   </div>
 </article>
+<section id="rate" class="rate" data-id="{{ p.id }}" data-name="{{ p.display_name }}">
+  <div class="masks">
+    <button type="button" class="mask plus" data-side="plus" aria-pressed="false"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M8 10c8-4 40-4 48 0 2 20-4 42-24 46C12 52 6 30 8 10z"/><path d="M17 25q5-7 11 0M36 25q5-7 11 0"/><path d="M19 37q13 15 26 0"/></svg><span>{{ t('pick.plus') }}</span></button>
+    <button type="button" class="mask minus" data-side="minus" aria-pressed="false"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M8 10c8-4 40-4 48 0 2 20-4 42-24 46C12 52 6 30 8 10z"/><path d="M17 28q5 6 11 0M36 28q5 6 11 0M15 20l13 4M49 20l-13 4"/><path d="M20 48q12-14 24 0"/></svg><span>{{ t('pick.minus') }}</span></button>
+  </div>
+  <input type="text" id="rate-comment" maxlength="280" autocomplete="off" placeholder="{{ t('pick.comment') }}">
+  <div class="left muted"><span id="rate-left">280</span> {{ t('pick.left') }}</div>
+</section>
 <h2>{{ t('pc.history') }}</h2>
 {% if hist %}
 <table><tr><th>{{ t('int.period') }}</th><th></th><th>{{ t('pc.place') }}</th></tr>

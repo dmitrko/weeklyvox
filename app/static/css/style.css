@@ -33,3 +33,11 @@ table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.5rem 0 1.5rem
 .pager{text-align:center}.pager a{margin:0 .6rem}
 .person{display:flex;gap:1.5rem;align-items:flex-start;flex-wrap:wrap}.person img{border-radius:.5rem;height:auto;max-width:100%}.ava.big{width:160px;height:160px;font-size:4rem;border-radius:.5rem}
 .rp{background:none;border:0;cursor:pointer;color:var(--muted);font-size:1rem}.tk{margin:1.5rem 0}
+
+.rate{margin:1.2rem 0;max-width:30rem}.masks{display:flex;gap:1rem}
+.mask{flex:1;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.8rem;border:2px solid currentColor;border-radius:.8rem;background:transparent;font:inherit;font-weight:600;cursor:pointer}
+.mask svg{width:72px;height:72px}.mask.plus{color:#15803d}.mask.minus{color:#b91c1c}
+.mask:hover{background:rgba(127,127,127,.12)}.mask.on.plus{background:#15803d;color:#fff}.mask.on.minus{background:#b91c1c;color:#fff}
+#rate-comment{margin-top:.8rem}.left{text-align:right}
+.pickbar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--accent);padding:.6rem 1rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;justify-content:center;z-index:20}
+.pickbar[hidden]{display:none}body{padding-bottom:4.5rem}

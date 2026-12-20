@@ -81,5 +81,13 @@
   "pc.tk_contact": "How to reach you (optional)",
   "pc.tk_send": "Send",
   "pc.tk_ok": "Request sent",
-  "pc.tk_err": "Could not send"
+  "pc.tk_err": "Could not send",
+  "pick.plus": "For",
+  "pick.minus": "Against",
+  "pick.comment": "Comment (optional)",
+  "pick.left": "characters left",
+  "pick.send": "Submit vote",
+  "pick.need": "Pick one person for and one against — open another person's card",
+  "pick.sent": "Vote accepted. Results after midnight UTC",
+  "pick.remove": "Remove"
 }

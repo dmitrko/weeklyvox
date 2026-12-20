@@ -22,5 +22,14 @@
   <a href="/about">{{ t('footer.about') }}</a> · <a href="/terms">{{ t('footer.terms') }}</a> · <a href="/privacy">{{ t('footer.privacy') }}</a>
   <p>{{ t('footer.cookies') }}</p>
 </footer>
+<div id="pickbar" class="pickbar" hidden>
+  <span id="pb-plus"></span><span id="pb-minus"></span>
+  <button type="button" class="btn" id="pb-send" disabled>{{ t('pick.send') }}</button>
+  <span id="pb-msg" class="muted" role="status"></span>
+</div>
+<script>window.PICK_I18N={{ {'plus': t('pick.plus'), 'minus': t('pick.minus'), 'need': t('pick.need'), 'sent': t('pick.sent'),
+ 'working': t('vote.working'), 'same': t('vote.err.same_person'), 'already': t('vote.err.already_voted'), 'closed': t('vote.err.closed'),
+ 'contact': t('vote.err.comment_contact'), 'limit': t('vote.err.rate_limited'), 'generic': t('vote.err.generic'), 'remove': t('pick.remove')}|tojson }};</script>
+<script src="{{ url_for('static', path='js/pick.js') }}" defer></script>
 </body>
 </html>
