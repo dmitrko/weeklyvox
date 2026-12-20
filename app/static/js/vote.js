@@ -50,13 +50,13 @@
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
-    if (!sel.plus || !sel.minus) { msg.textContent = I.pick; return; }
-    if (sel.plus === sel.minus) { msg.textContent = I.same; return; }
+    if (!sel.plus && !sel.minus) { msg.textContent = I.pick; return; }
+    if (sel.plus && sel.plus === sel.minus) { msg.textContent = I.same; return; }
     var btn = document.getElementById('go'); btn.disabled = true; msg.textContent = I.working;
     try {
       var captcha = await ensureCaptcha(); capPromise = null;  // решение одноразовое
       var r = await fetch('/api/vote', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
-        plus_id: sel.plus, minus_id: sel.minus, plus_comment: document.getElementById('plus_comment').value,
+        plus_id: sel.plus || null, minus_id: sel.minus || null, plus_comment: document.getElementById('plus_comment').value,
         minus_comment: document.getElementById('minus_comment').value, altcha: captcha, token: localStorage.getItem('vt')})});
       var j = await r.json();
       if (j.ok) { form.hidden = true; document.getElementById('done').hidden = false; startTimer(); return; }

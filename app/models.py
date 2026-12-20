@@ -50,8 +50,8 @@ class Vote(Base):
     round_id: Mapped[int] = mapped_column(ForeignKey("rounds.id"))
     token_hash: Mapped[str] = mapped_column(String(64))
     ip_hash: Mapped[str] = mapped_column(String(64))
-    plus_person_id: Mapped[int] = mapped_column(ForeignKey("persons.id"))
-    minus_person_id: Mapped[int] = mapped_column(ForeignKey("persons.id"))
+    plus_person_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id"))  # номинации независимы: можно проголосовать только «за» или только «против»
+    minus_person_id: Mapped[int | None] = mapped_column(ForeignKey("persons.id"))
     plus_comment: Mapped[str | None] = mapped_column(String(280))
     minus_comment: Mapped[str | None] = mapped_column(String(280))
     net_hash: Mapped[str | None] = mapped_column(String(64), index=True)  # HMAC подсети /24 (IPv4) или /48 (IPv6)

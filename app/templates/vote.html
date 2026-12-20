@@ -4,14 +4,14 @@
 <form id="vf" autocomplete="off" data-token="{{ token }}" data-captcha="{{ '1' if captcha else '0' }}">
   <div class="pick" data-side="plus">
     <label>👍 {{ t('vote.plus') }}</label>
-    <input type="text" id="plus_q" placeholder="{{ t('vote.search') }}" required>
+    <input type="text" id="plus_q" placeholder="{{ t('vote.search') }}">
     <ul class="sugg" hidden></ul>
     <div class="chosen" hidden></div>
     <textarea id="plus_comment" maxlength="280" placeholder="{{ t('vote.comment') }}"></textarea>
   </div>
   <div class="pick" data-side="minus">
     <label>👎 {{ t('vote.minus') }}</label>
-    <input type="text" id="minus_q" placeholder="{{ t('vote.search') }}" required>
+    <input type="text" id="minus_q" placeholder="{{ t('vote.search') }}">
     <ul class="sugg" hidden></ul>
     <div class="chosen" hidden></div>
     <textarea id="minus_comment" maxlength="280" placeholder="{{ t('vote.comment') }}"></textarea>

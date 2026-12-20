@@ -70,7 +70,8 @@ def detect_votes(db: Session, rnd: Round) -> dict:
     # 3. одна пара «за/против» пачкой за короткое время
     by_pair = defaultdict(list)
     for v in votes:
-        by_pair[(v.plus_person_id, v.minus_person_id)].append(v)
+        if v.plus_person_id is not None and v.minus_person_id is not None:
+            by_pair[(v.plus_person_id, v.minus_person_id)].append(v)
     pair_bursts = 0
     for vs in by_pair.values():
         vs.sort(key=lambda v: _ts(v.created_at))

@@ -38,8 +38,8 @@ def api_altcha():
 
 
 class VoteIn(BaseModel):
-    plus_id: int
-    minus_id: int
+    plus_id: int | None = None   # номинации независимы: достаточно одной
+    minus_id: int | None = None
     plus_comment: str | None = None
     minus_comment: str | None = None
     altcha: str | None = None
@@ -76,25 +76,41 @@ def api_vote(body: VoteIn, request: Request, db: Session = Depends(get_db)):
         return _reject(db, rnd, "rate_limited", 429)
     if not altcha_verify(body.altcha):
         return _reject(db, rnd, "captcha")
-    if body.plus_id == body.minus_id:
+    plus, minus = body.plus_id, body.minus_id
+    if plus is None and minus is None:
+        return _reject(db, rnd, "pick")
+    if plus is not None and plus == minus:
         return _reject(db, rnd, "same_person")
-    persons = {p.id for p in db.scalars(select(Person).where(Person.id.in_([body.plus_id, body.minus_id]), Person.status == "active"))}
-    if body.plus_id not in persons or body.minus_id not in persons:
+    wanted = {x for x in (plus, minus) if x is not None}
+    persons = {p.id for p in db.scalars(select(Person).where(Person.id.in_(wanted), Person.status == "active"))}
+    if wanted - persons:
         return _reject(db, rnd, "unknown_person")
-    plus_c, e1 = clean_comment(body.plus_comment)
-    minus_c, e2 = clean_comment(body.minus_comment)
+    plus_c, e1 = clean_comment(body.plus_comment) if plus is not None else (None, None)
+    minus_c, e2 = clean_comment(body.minus_comment) if minus is not None else (None, None)
     if e1 or e2:
         return _reject(db, rnd, e1 or e2)
     if rnd.status != "open":
         return _reject(db, rnd, "closed")
-    if db.scalar(select(Vote.id).where(Vote.round_id == rnd.id, Vote.token_hash == th)):
-        return _reject(db, rnd, "already_voted", 409)
+    old = db.scalar(select(Vote).where(Vote.round_id == rnd.id, Vote.token_hash == th))
+    if old:
+        # дозаполнение второй номинации: уже поданная сторона не меняется, голос остаётся одной строкой
+        if (plus is not None and old.plus_person_id is not None) or (minus is not None and old.minus_person_id is not None):
+            return _reject(db, rnd, "already_voted", 409)
+        if (plus is not None and plus == old.minus_person_id) or (minus is not None and minus == old.plus_person_id):
+            return _reject(db, rnd, "same_person")
+        if plus is not None:
+            old.plus_person_id, old.plus_comment = plus, plus_c
+        if minus is not None:
+            old.minus_person_id, old.minus_comment = minus, minus_c
+        db.commit()
+        stats.incr(db, rnd.id, "accepted")
+        return {"ok": True}
     if db.scalar(select(func.count()).select_from(Vote).where(Vote.round_id == rnd.id, Vote.ip_hash == ih)) >= settings.max_votes_per_ip_day:
         return _reject(db, rnd, "ip_limit", 429)
     young = (now.timestamp() - tok["t"]) < settings.young_token_seconds
     w = settings.young_token_weight if young else 1.0
-    db.add(Vote(round_id=rnd.id, token_hash=th, ip_hash=ih, net_hash=net_hash(ip, now), plus_person_id=body.plus_id,
-                minus_person_id=body.minus_id, plus_comment=plus_c, minus_comment=minus_c, base_weight=w, weight=w))
+    db.add(Vote(round_id=rnd.id, token_hash=th, ip_hash=ih, net_hash=net_hash(ip, now), plus_person_id=plus,
+                minus_person_id=minus, plus_comment=plus_c, minus_comment=minus_c, base_weight=w, weight=w))
     try:
         db.commit()
     except Exception:  # уникальность (round_id, token_hash) при гонке

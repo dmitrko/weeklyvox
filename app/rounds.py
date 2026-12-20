@@ -50,7 +50,7 @@ def _store(db: Session, scope: str, period: date, votes_q) -> None:
     db.execute(delete(Result).where(Result.scope == scope, Result.period_start == period))
     for kind, col in (("plus", Vote.plus_person_id), ("minus", Vote.minus_person_id)):
         rows = db.execute(votes_q.with_only_columns(col, func.sum(Vote.weight)).group_by(col)).all()
-        totals = {pid: float(w) for pid, w in rows if float(w) > 0}  # голоса с весом 0 (антифрод) не считаются
+        totals = {pid: float(w) for pid, w in rows if pid is not None and float(w) > 0}  # голоса с весом 0 (антифрод) не считаются
         all_sum = sum(totals.values()) or 1.0
         for pid, v, rank in _rank(totals):
             db.add(Result(scope=scope, period_start=period, kind=kind, person_id=pid,

@@ -133,3 +133,20 @@ def test_altcha_roundtrip(monkeypatch):
     assert security.altcha_verify(payload) is True
     assert security.altcha_verify(payload) is False  # повтор того же решения запрещён
     assert security.altcha_verify("garbage") is False
+
+
+def test_one_sided_votes_and_completing_other_side():
+    from app.models import Vote
+    from sqlalchemy import select
+    from app.db import SessionLocal
+    c = TestClient(app); c.get("/")
+    security.post_limit_ip.hits.clear(); security.post_limit_token.hits.clear()
+    assert c.post("/api/vote", json={"plus_id": 1, "plus_comment": "good"}).json()["ok"]
+    assert c.post("/api/vote", json={"plus_id": 2}).status_code == 409          # «за» уже подано
+    assert c.post("/api/vote", json={"minus_id": 1}).json()["error"] == "same_person"
+    assert c.post("/api/vote", json={"minus_id": 3, "minus_comment": "bad"}).json()["ok"]  # дозаполнение «против»
+    with SessionLocal() as db:
+        vs = db.scalars(select(Vote)).all()
+        assert len(vs) == 1 and (vs[0].plus_person_id, vs[0].minus_person_id) == (1, 3) and vs[0].minus_comment == "bad"
+    d = TestClient(app); d.get("/")
+    assert d.post("/api/vote", json={"minus_id": 2}).json()["ok"]                # голос только «против»

@@ -22,9 +22,9 @@
     if (bar) {
       var any = st.plus || st.minus; bar.hidden = !any;
       chip(document.getElementById('pb-plus'), 'plus'); chip(document.getElementById('pb-minus'), 'minus');
-      var ok = st.plus && st.minus && st.plus.id !== st.minus.id;
+      var ok = (st.plus || st.minus) && !(st.plus && st.minus && st.plus.id === st.minus.id);
       document.getElementById('pb-send').disabled = !ok;
-      var m = document.getElementById('pb-msg'); if (!m.dataset.keep) m.textContent = ok ? '' : I.need;
+      var m = document.getElementById('pb-msg'); if (!m.dataset.keep) m.textContent = any && !ok ? I.same : '';
     }
     if (card) {
       var id = +card.dataset.id;
@@ -56,7 +56,8 @@
   if (send) send.addEventListener('click', function () {
     var m = document.getElementById('pb-msg'); m.dataset.keep = '1'; m.textContent = I.working; send.disabled = true;
     fetch('/api/vote', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
-      plus_id: st.plus.id, minus_id: st.minus.id, plus_comment: st.plus.comment || '', minus_comment: st.minus.comment || '',
+      plus_id: st.plus ? st.plus.id : null, minus_id: st.minus ? st.minus.id : null,
+      plus_comment: st.plus ? st.plus.comment || '' : '', minus_comment: st.minus ? st.minus.comment || '' : '',
       token: localStorage.getItem('vt')})})
     .then(function (r) { return r.json(); }).then(function (j) {
       if (j.ok) { st = {day: today(), plus: null, minus: null}; save(st); m.textContent = I.sent; render(); return; }

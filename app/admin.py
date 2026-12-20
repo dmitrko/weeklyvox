@@ -109,7 +109,7 @@ def reports(request: Request, a: Admin = Depends(current_admin), db: Session = D
 
     def item(v, side, n=None):
         text, pid, hid = _side(v, side)
-        p = db.get(Person, pid)
+        p = db.get(Person, pid) if pid is not None else None
         return {"vote_id": v.id, "side": side, "text": text, "person": p.display_name if p else "", "hidden": hid, "n": n}
     q = [item(db.get(Vote, vid), side, n) for vid, side, n in groups]
     hs = [item(v, s) for v in hidden for s in ("plus", "minus") if _side(v, s)[2]]

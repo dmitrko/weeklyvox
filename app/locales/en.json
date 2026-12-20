@@ -25,7 +25,7 @@
   "vote.accepted": "Vote accepted. Results after midnight UTC",
   "vote.working": "Checking…",
   "vote.err.same_person": "You cannot pick the same person for and against",
-  "vote.err.pick": "Pick both people from the list",
+  "vote.err.pick": "Pick at least one person",
   "vote.err.captcha": "Check failed, please try again",
   "vote.err.already_voted": "You have already voted today",
   "vote.err.closed": "Voting is closed",
@@ -87,7 +87,7 @@
   "pick.comment": "Comment (optional)",
   "pick.left": "characters left",
   "pick.send": "Submit vote",
-  "pick.need": "Pick one person for and one against — open another person's card",
+  "pick.need": "Pick someone for, against, or both — one is enough",
   "pick.sent": "Vote accepted. Results after midnight UTC",
   "pick.remove": "Remove"
 }
