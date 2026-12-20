@@ -1,0 +1,5 @@
+# /etc/cron.d/weeklyvox  (пользователь weeklyvox)
+5 0 * * *  weeklyvox cd /srv/weeklyvox/app && .venv/bin/python -m app.jobs close >> /var/log/weeklyvox/jobs.log 2>&1
+30 3 * * * weeklyvox cd /srv/weeklyvox/app && .venv/bin/python -m app.jobs purge >> /var/log/weeklyvox/jobs.log 2>&1
+10 * * * * weeklyvox cd /srv/weeklyvox/app && .venv/bin/python -m tools.news.gkg_hourly --hours 3 >> /var/log/weeklyvox/news.log 2>&1
+15 4 * * * weeklyvox /srv/weeklyvox/app/deploy/backup.sh >> /var/log/weeklyvox/backup.log 2>&1

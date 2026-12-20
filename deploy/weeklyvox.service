@@ -1,0 +1,20 @@
+[Unit]
+Description=weeklyvox (uvicorn)
+After=network.target postgresql.service
+
+[Service]
+User=weeklyvox
+Group=weeklyvox
+WorkingDirectory=/srv/weeklyvox/app
+EnvironmentFile=/etc/weeklyvox.env
+# один воркер: rate limit и защита от повтора решений хранятся в памяти процесса
+ExecStart=/srv/weeklyvox/app/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8091 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/srv/weeklyvox/app/var
+
+[Install]
+WantedBy=multi-user.target
